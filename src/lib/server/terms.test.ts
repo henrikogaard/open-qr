@@ -15,9 +15,16 @@ function context(overrides: Partial<TermsContext> = {}): TermsContext {
 }
 
 describe('terms privacy text', () => {
+  it('names the infrastructure providers only on the maintainer instance', () => {
+    for (const hostname of ['openqr.xyz', 'www.openqr.xyz']) {
+      expect(getTermsSections(context(), hostname).flatMap(section => section.body).join(' ')).toContain('Hetzner');
+    }
+    expect(getTermsSections(context(), 'qr.example.com').flatMap(section => section.body).join(' ')).not.toContain('Hetzner');
+  });
+
   it('discloses Plausible when the integration is enabled', () => {
     const sections = getTermsSections(
-      context({ plausibleEnabled: true, plausibleDomain: 'qr.example.com' })
+      context({ plausibleEnabled: true, plausibleDomain: 'qr.example.com' }), 'qr.example.com'
     );
 
     const dataCollection = sections.find((section) => section.heading.includes('What is collected'));
