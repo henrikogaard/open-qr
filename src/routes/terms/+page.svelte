@@ -9,7 +9,7 @@
 
 <svelte:head>
   <title>Terms of Use — {t.brandName}</title>
-  <meta name="description" content="Terms of Use and acceptable-use policy for {t.brandName}." />
+  <meta name="description" content="Terms of Use and privacy notice for {t.brandName}." />
 </svelte:head>
 
 <Navbar user={data?.user} />
@@ -21,7 +21,7 @@
       {t.brandName} Terms of Use
     </h1>
     <p class="mt-3 text-sm text-fg-muted">
-      Version <span class="font-mono">{t.version}</span>
+      Terms acceptance version <span class="font-mono">{t.version}</span>
       {#if t.operator}· operated by {t.operator}{/if}
       {#if t.contactEmail}· <a class="link" href={`mailto:${t.contactEmail}`}>{t.contactEmail}</a>{/if}
     </p>
@@ -29,8 +29,11 @@
 
   <article class="space-y-10 text-sm leading-relaxed text-fg-muted">
     {#each t.sections as section}
-      <section>
+      <section id={section.id}>
         <h2 class="mb-3 text-lg font-semibold text-fg">{section.heading}</h2>
+        {#if section.id === 'privacy'}
+          <p class="mb-3">Privacy notice last updated <time datetime="2026-12-09">9 December 2026</time></p>
+        {/if}
         <div class="space-y-3">
           {#each section.body as paragraph}
             <p>{paragraph}</p>
