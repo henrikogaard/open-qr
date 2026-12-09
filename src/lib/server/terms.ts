@@ -1,4 +1,5 @@
-import { getBooleanSetting, getSetting } from './settings';
+import { getBooleanSetting, getNumberSetting, getSetting } from './settings';
+import { pickProvider } from './mail';
 
 export interface TermsContext {
   version: string;
@@ -6,6 +7,9 @@ export interface TermsContext {
   operator: string;
   contactEmail: string;
   publicBaseUrl: string;
+  mailProvider: ReturnType<typeof pickProvider>;
+  staleAccountDays: number;
+  threatChecks: boolean;
   plausibleEnabled: boolean;
   plausibleDomain: string;
 }
@@ -17,6 +21,9 @@ export function getTermsContext(): TermsContext {
     operator: getSetting('TERMS_OPERATOR', '').trim(),
     contactEmail: getSetting('TERMS_CONTACT_EMAIL', '').trim(),
     publicBaseUrl: getSetting('PUBLIC_BASE_URL', '').trim(),
+    mailProvider: pickProvider(),
+    staleAccountDays: getNumberSetting('PURGE_STALE_USERS_DAYS', 30),
+    threatChecks: getBooleanSetting('ENABLE_THREAT_INTEL', false),
     plausibleEnabled: getBooleanSetting('ENABLE_PLAUSIBLE', false),
     plausibleDomain: getSetting('PLAUSIBLE_DOMAIN', '').trim()
   };
@@ -93,9 +100,16 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       id: 'privacy',
       heading: '6. What is collected, and how long it is kept',
       body: [
-        'For every scan: a SHA-256 hash of the visitor\'s IP address, a SHA-256 hash of the User-Agent string, a coarse device class (mobile / tablet / desktop / bot), the country code when supplied by the upstream reverse proxy (Cloudflare, Vercel, Fly, Netlify, etc.), and a timestamp. Raw IPs and raw User-Agent strings are never persisted.',
+        'For every scan: a keyed HMAC-SHA-256 of the visitor\'s IP address, a SHA-256 hash of the User-Agent string, a coarse device class (mobile / tablet / desktop / bot), the country code when supplied by the upstream reverse proxy (Cloudflare, Vercel, Fly, Netlify, etc.), and a timestamp. The scan table stores these derived identifiers. Hosting systems may also process IP addresses and browser information when they serve requests.',
         'For accounts: your email address, OTP login codes (hashed), session identifiers, and any API keys you issue (hashed only).',
-        'Retention: scan logs live as long as the QR code they belong to and are deleted when the code is deleted. Sessions auto-expire after 30 days. OTP codes expire after 10 minutes and are single-use. Account data is kept until you request deletion.',
+        'Retention: scan logs live as long as the QR code they belong to and are deleted when the code is deleted. Sessions auto-expire after 30 days. OTP codes expire after 10 minutes and are single-use.',
+        ctx.staleAccountDays > 0
+          ? `The cleanup job also removes non-admin accounts created more than ${ctx.staleAccountDays} days ago if they have no QR codes, API keys, sessions or pending login codes.`
+          : 'Automatic cleanup of empty accounts is disabled on this instance.',
+        'When a code owner enables a scan webhook, their endpoint receives the short code, destination URL, variant (if any), time, country (when available) and device class for a human scan.',
+        'If you report abuse, we store the destination, reason, details you provide and optional contact email to investigate. Reports can remain after the code is removed. Contact the operator about retention or erasure.',
+        ...(ctx.mailProvider === 'resend' ? ['Resend receives the recipient address and login-code email for delivery.'] : ctx.mailProvider === 'smtp' ? ['The configured email provider receives the recipient address and login-code email for delivery.'] : ['Login codes are written to the operator’s console for delivery when email is not configured.']),
+        ...(ctx.threatChecks ? ['External threat checks can send the destination URL to the threat-data services configured by this operator to check it for abuse.'] : []),
         ctx.plausibleEnabled && ctx.plausibleDomain
           ? `This instance uses Plausible Analytics for ${ctx.plausibleDomain} to count signed-out visits to the home and terms pages only. Login, dashboard, QR redirects, reports and signed-in visits are excluded. No analytics cookies or third-party tracking script are used. Requests contain only the public page path, with no query parameters, fragments, referrer, QR contents or account data. The receiving service processes the connection IP address and browser User-Agent. Do Not Track and Global Privacy Control are respected. Contact the operator for analytics retention details.`
           : 'There are no third-party trackers, pixels, analytics SDKs, or advertising integrations. The Service does not profile users or make automated decisions that produce legal effects about you (GDPR Article 22).',
@@ -130,7 +144,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       heading: '9. Legal basis (EU / UK users)',
       body: [
         'Account creation, code management, authentication, and API key issuance: necessary for performance of the contract you enter into when you sign up (GDPR Art 6(1)(b)).',
-        'Scan analytics (hashed identifiers, country, device class): legitimate interest in operating the Service and providing aggregate analytics to code owners (Art 6(1)(f)). The hash-only design is what keeps this proportionate. You may object to this processing under Article 21; in practice this means asking the operator to delete the QR codes you own, which removes the associated scan logs.',
+        'Scan analytics (hashed identifiers, country, device class): legitimate interest in operating the Service and providing aggregate analytics to code owners (Art 6(1)(f)). The hash-only design is what keeps this proportionate. You may object to this processing under Article 21; you can contact the operator even if you only scanned a code and have no account. Include the short code and approximate scan time so the operator can investigate.',
         'Blocklist enforcement and abuse handling: legitimate interest in not facilitating unlawful activity (Art 6(1)(f)).',
         'Sending OTP login codes by email: performance of the contract (Art 6(1)(b)).'
       ]

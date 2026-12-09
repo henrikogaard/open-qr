@@ -16,7 +16,7 @@ import { getSetting } from './settings';
 
 type Provider = 'resend' | 'smtp' | 'console';
 
-function pickProvider(): Provider {
+export function pickProvider(): Provider {
   if (env.RESEND_API_KEY) return 'resend';
   if (env.SMTP_HOST) return 'smtp';
   return 'console';
