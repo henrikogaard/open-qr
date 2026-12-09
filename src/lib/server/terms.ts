@@ -23,6 +23,7 @@ export function getTermsContext(): TermsContext {
 }
 
 export interface TermsSection {
+  id?: string;
   heading: string;
   body: string[];
 }
@@ -89,6 +90,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       ]
     },
     {
+      id: 'privacy',
       heading: '6. What is collected, and how long it is kept',
       body: [
         'For every scan: a SHA-256 hash of the visitor\'s IP address, a SHA-256 hash of the User-Agent string, a coarse device class (mobile / tablet / desktop / bot), the country code when supplied by the upstream reverse proxy (Cloudflare, Vercel, Fly, Netlify, etc.), and a timestamp. Raw IPs and raw User-Agent strings are never persisted.',
@@ -97,9 +99,9 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
         ctx.plausibleEnabled && ctx.plausibleDomain
           ? `This instance uses Plausible Analytics for ${ctx.plausibleDomain} to count signed-out visits to the home and terms pages only. Login, dashboard, QR redirects, reports and signed-in visits are excluded. No analytics cookies or third-party tracking script are used. Requests contain only the public page path, with no query parameters, fragments, referrer, QR contents or account data. The receiving service processes the connection IP address and browser User-Agent. Do Not Track and Global Privacy Control are respected. Contact the operator for analytics retention details.`
           : 'There are no third-party trackers, pixels, analytics SDKs, or advertising integrations. The Service does not profile users or make automated decisions that produce legal effects about you (GDPR Article 22).',
-        `The data controller for this instance is ${who}${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}. Data is stored on the operator's own infrastructure; the operator's privacy notice (if separate) discloses the hosting region.`,
+        `The data controller for this instance is ${who}${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}. Contact the operator for questions about how your data is handled.`,
         ...(hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz' ? [
-          'Gigahost AS in Norway and Hetzner Online GmbH in Finland and Germany may each run servers and databases and store or replicate account data, QR destinations and scan records. The operator may also keep encrypted local copies on its own equipment for recovery and restore testing.'
+          'Gigahost AS in Norway and Hetzner Online GmbH in Finland or Germany may each run servers and databases and store or replicate account data, QR destinations and scan records in these EU/EEA locations. The operator may also keep encrypted local copies on its own equipment for recovery and restore testing.'
         ] : [])
       ]
     },
