@@ -62,3 +62,22 @@ The maintainer runs [openqr.xyz](https://openqr.xyz) as a reference instance.
 It uses this codebase plus a `TERMS_OPERATOR` / `TERMS_CONTACT_EMAIL`
 configuration; see the README's "Operations" section if you want to run your
 own instance with the same posture.
+
+### Operator handover for openqr.xyz
+
+The proposed incoming operator is Ogard Labs AS (Norwegian organisation number
+938 990 948). At handover, after the registered name and effective transfer
+date are confirmed, use these values for the hosted instance:
+
+| Setting | Value |
+| --- | --- |
+| `TERMS_OPERATOR` | `Ogard Labs AS (Norwegian organisation number 938 990 948)` |
+| `TERMS_CONTACT_EMAIL` | `henrik@ogard.no` |
+
+The terms identify the company as the provider of the hosted service and as
+the data controller for this instance. The public contact remains Henrik's
+existing mailbox. Coordinate the new acceptance version (`TERMS_VERSION`)
+and the visible privacy update date with publication. Check the operator in
+the header, section 1 and the privacy section at
+[openqr.xyz/terms](https://openqr.xyz/terms). Other installations configure
+their own operator and contact.
