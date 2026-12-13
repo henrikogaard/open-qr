@@ -31,6 +31,7 @@ export function getTermsContext(): TermsContext {
 
 export interface TermsSection {
   id?: string;
+  providerRegisterUrl?: string;
   heading: string;
   body: string[];
 }
@@ -45,6 +46,7 @@ export interface TermsSection {
  * their own jurisdiction before going live with significant traffic.
  */
 export function getTermsSections(ctx: TermsContext, hostname: string): TermsSection[] {
+  const hosted = hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz';
   const who = ctx.operator || 'the operator of this instance';
   const contact = ctx.contactEmail
     ? `at ${ctx.contactEmail}`
@@ -98,6 +100,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
     },
     {
       id: 'privacy',
+      ...(hosted ? { providerRegisterUrl: 'https://ogard.no/legal/subprocessors#openqr' } : {}),
       heading: '6. What is collected, and how long it is kept',
       body: [
         'For every scan: a keyed HMAC-SHA-256 of the visitor\'s IP address, a SHA-256 hash of the User-Agent string, a coarse device class (mobile / tablet / desktop / bot), the country code when supplied by the upstream reverse proxy (Cloudflare, Vercel, Fly, Netlify, etc.), and a timestamp. The scan table stores these derived identifiers. Hosting systems may also process IP addresses and browser information when they serve requests.',
@@ -114,8 +117,11 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
           ? `This instance uses Plausible Analytics for ${ctx.plausibleDomain} to count signed-out visits to the home and terms pages only. Login, dashboard, QR redirects, reports and signed-in visits are excluded. No analytics cookies or third-party tracking script are used. Requests contain only the public page path, with no query parameters, fragments, referrer, QR contents or account data. The receiving service processes the connection IP address and browser User-Agent. Do Not Track and Global Privacy Control are respected. Contact the operator for analytics retention details.`
           : 'There are no third-party trackers, pixels, analytics SDKs, or advertising integrations. The Service does not profile users or make automated decisions that produce legal effects about you (GDPR Article 22).',
         `The data controller for this instance is ${who}${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}. Contact the operator for questions about how your data is handled.`,
-        ...(hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz' ? [
-          'Gigahost AS in Norway and Hetzner Online GmbH in Finland or Germany may each run servers and databases and store or replicate account data, QR destinations and scan records in these EU/EEA locations. The operator may also keep encrypted local copies on its own equipment for recovery and restore testing.'
+        ...(hosted ? [
+          'We run OpenQR in the EU/EEA, including Norway. Providers may run servers and databases and store, move or replicate account data, QR destinations, scan records and backups within this area. We may keep encrypted local copies on equipment we control for recovery and restore testing.',
+          'Webhook destinations chosen by code owners may be outside the EEA.',
+          ...(ctx.threatChecks ? ['Threat checks may send destination URLs outside the EEA.'] : []),
+          ...(ctx.mailProvider === 'resend' ? ['Resend stores the recipient address, message content and delivery logs in the US, even when sent from the EU.'] : [])
         ] : [])
       ]
     },
