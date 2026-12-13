@@ -18,11 +18,18 @@ function context(overrides: Partial<TermsContext> = {}): TermsContext {
 }
 
 describe('terms privacy text', () => {
-  it('names the infrastructure providers only on the maintainer instance', () => {
+  it('links the provider register only on the maintainer instance', () => {
     for (const hostname of ['openqr.xyz', 'www.openqr.xyz']) {
-      expect(getTermsSections(context(), hostname).flatMap(section => section.body).join(' ')).toContain('Hetzner');
+      const privacy = getTermsSections(context(), hostname).find(s => s.id === 'privacy');
+      expect(privacy?.providerRegisterUrl).toBe('https://ogard.no/legal/subprocessors#openqr');
+      expect(privacy?.body.join(' ')).toContain('EU/EEA');
+      expect(privacy?.body.join(' ')).not.toContain('Resend');
+      const email = getTermsSections(context({ mailProvider: 'resend' }), hostname);
+      expect(email.flatMap(s => s.body).join(' ')).toContain('delivery logs in the US');
     }
-    expect(getTermsSections(context(), 'qr.example.com').flatMap(section => section.body).join(' ')).not.toContain('Hetzner');
+    const other = getTermsSections(context(), 'qr.example.com');
+    expect(other.some(s => s.providerRegisterUrl)).toBe(false);
+    expect(other.flatMap(s => s.body).join(' ')).not.toContain('EU/EEA');
   });
 
   it('describes the configured cleanup, email delivery and optional threat checks', () => {
