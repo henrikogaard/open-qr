@@ -4,6 +4,7 @@ services:
     ports:
       - "3000:3000"
     volumes:
+      # Container runs as uid:gid 1000:1000 (node); on Linux ensure ./data is writable by 1000:1000.
       - ./data:/data
     environment:
       - DATABASE_URL=/data/openqr.db

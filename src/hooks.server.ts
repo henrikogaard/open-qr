@@ -1,4 +1,5 @@
-import { json, type Handle } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { randomBytes } from 'crypto';
 import { getUserBySession } from '$lib/server/auth';
 import { extractApiKey, getUserByApiKey } from '$lib/server/api-keys';
