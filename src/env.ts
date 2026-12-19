@@ -1,3 +1,4 @@
+// Consumed by SvelteKit 3 compiler to generate $app/env/private
 import { defineEnvVars } from '@sveltejs/kit/env';
 
 const optionalString = (value: string | undefined) => value;

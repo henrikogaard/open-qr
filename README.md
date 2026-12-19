@@ -1193,7 +1193,7 @@ mkdir -p ./data
 sudo chown -R 1000:1000 ./data
 
 # Or existing named Docker volume (e.g. openqr_data:/data)
-docker run --rm -u 0:0 -v openqr_data:/data node:24.22.1-alpine chown -R 1000:1000 /data
+docker run --rm -u 0:0 -v openqr_data:/data node:24.24.0-alpine chown -R 1000:1000 /data
 ```
 
 Build and run:

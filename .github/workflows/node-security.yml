@@ -18,7 +18,7 @@ jobs:
       - name: Check runtime version and Brotli roundtrip
         run: >-
           docker run --rm --network none --entrypoint node node-security -e
-          "const assert=require('node:assert/strict'),z=require('node:zlib');assert.equal(process.versions.node,'24.22.1');const input=Buffer.from('security smoke');assert.deepEqual(z.brotliDecompressSync(z.brotliCompressSync(input)),input);console.log(process.versions.node);"
+          "const assert=require('node:assert/strict'),z=require('node:zlib');assert.equal(process.versions.node,'24.24.0');const input=Buffer.from('security smoke');assert.deepEqual(z.brotliDecompressSync(z.brotliCompressSync(input)),input);console.log(process.versions.node);"
       - name: Check default application startup with disposable SQLite
         shell: bash
         run: |
