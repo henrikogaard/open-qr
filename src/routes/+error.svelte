@@ -1,14 +1,14 @@
 <script>
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
 
-  $: status = $page.status;
-  $: isGoPage = $page.url.pathname.startsWith('/go/');
+  const status = $derived(page.status);
+  const isGoPage = $derived(page.url.pathname.startsWith('/go/'));
   // /go/<code> paths carry the short code in the second segment.
-  $: shortCode = isGoPage ? $page.url.pathname.split('/')[2] || '' : '';
+  const shortCode = $derived(isGoPage ? page.url.pathname.split('/')[2] || '' : '');
 
   // Scanner-facing states get dedicated copy — /go/* is the highest-traffic
   // page in the product and the trust moment for "this code is broken".
-  $: view = (() => {
+  const view = $derived.by(() => {
     if (isGoPage && status === 410) {
       return {
         title: 'This QR code has expired',
@@ -30,7 +30,7 @@
     if (status === 404) {
       return {
         title: 'Page not found',
-        body: `The page ${$page.url.pathname} doesn\u2019t exist.`
+        body: `The page ${page.url.pathname} doesn\u2019t exist.`
       };
     }
     if (status >= 500) {
@@ -41,9 +41,9 @@
     }
     return {
       title: `Error ${status}`,
-      body: $page.error?.message || 'An unexpected error occurred.'
+      body: page.error?.message || 'An unexpected error occurred.'
     };
-  })();
+  });
 </script>
 
 <svelte:head>

@@ -92,7 +92,7 @@ export const load: PageServerLoad = async ({ params, request, url, cookies }) =>
     }
   }
 
-  throw redirect(302, destination.url);
+  throw redirect(302, destination.url, { external: true });
 };
 
 export const actions: Actions = {

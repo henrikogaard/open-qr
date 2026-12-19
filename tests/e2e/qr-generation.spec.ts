@@ -64,7 +64,10 @@ function createAuthenticatedQRCode(email: string, targetUrl: string) {
 async function authedContext(sessionId: string, baseURL: string) {
   const ctx = await apiRequest.newContext({
     baseURL,
-    extraHTTPHeaders: { Cookie: `auth_session=${sessionId}` }
+    extraHTTPHeaders: {
+      Cookie: `auth_session=${sessionId}`,
+      Origin: new URL(baseURL).origin
+    }
   });
   return ctx;
 }
@@ -324,13 +327,15 @@ test('OTP verify issues a working session; wrong codes are rejected', async ({ r
   expect(session.user_agent).toContain('iPhone');
 });
 
-test('logout invalidates the session', async ({ request }) => {
+test('logout invalidates the session', async ({ request, baseURL }) => {
   const email = uniqueEmail('logout');
   seedOtp(email);
   const res = await request.post('/api/v1/auth/otp/verify', { data: { email, code: '123456' } });
   expect(res.ok()).toBeTruthy();
 
-  const out = await request.post('/api/v1/auth/logout');
+  const out = await request.post('/api/v1/auth/logout', {
+    headers: { origin: new URL(baseURL!).origin }
+  });
   expect(out.ok()).toBeTruthy();
 
   const me = await request.get('/api/v1/auth/me');
@@ -338,7 +343,7 @@ test('logout invalidates the session', async ({ request }) => {
   expect(meBody.data).toBeNull();
 });
 
-test('session list shows current device; DELETE logs out everywhere', async ({ request }) => {
+test('session list shows current device; DELETE logs out everywhere', async ({ request, baseURL }) => {
   const email = uniqueEmail('sessions');
   seedOtp(email);
   expect((await request.post('/api/v1/auth/otp/verify', { data: { email, code: '123456' } })).ok()).toBe(true);
@@ -349,7 +354,9 @@ test('session list shows current device; DELETE logs out everywhere', async ({ r
   expect(body.data.length).toBe(1);
   expect(body.data[0]!.current).toBe(true);
 
-  const gone = await request.delete('/api/v1/auth/sessions');
+  const gone = await request.delete('/api/v1/auth/sessions', {
+    headers: { origin: new URL(baseURL!).origin }
+  });
   expect(gone.ok()).toBeTruthy();
 
   const me = await request.get('/api/v1/auth/me');
@@ -371,7 +378,7 @@ test('admin endpoints reject non-admins and serve admins', async ({ baseURL }) =
   await plebCtx.dispose();
 });
 
-test('anonymous QR creations are claimable and adoptable after login', async ({ request }) => {
+test('anonymous QR creations are claimable and adoptable after login', async ({ request, baseURL }) => {
   // Anonymous create — the context stores the claim cookie.
   const created = await request.post('/api/v1/qr', { data: { targetUrl: 'https://example.com/claim-me' } });
   expect(created.ok()).toBeTruthy();
@@ -393,7 +400,10 @@ test('anonymous QR creations are claimable and adoptable after login', async ({ 
   // A user logged in with that browser cookie adopts the code.
   const { sessionId } = createUserSession(uniqueEmail('adopter'));
   const adopt = await request.post('/api/v1/qr/adopt', {
-    headers: { cookie: `auth_session=${sessionId}; openqr_claims=${claimToken}` }
+    headers: {
+      cookie: `auth_session=${sessionId}; openqr_claims=${claimToken}`,
+      origin: new URL(baseURL!).origin
+    }
   });
   const adoptBody = (await adopt.json()) as { data: { adopted: number } };
   expect(adoptBody.data.adopted).toBeGreaterThanOrEqual(1);

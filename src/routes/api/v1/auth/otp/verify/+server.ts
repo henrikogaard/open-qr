@@ -1,5 +1,5 @@
 import { json, error } from '@sveltejs/kit';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import type { RequestHandler } from './$types';
 import { verifyOTP } from '$lib/server/auth';
 import { shouldSecureCookie } from '$lib/server/cookie-secure';

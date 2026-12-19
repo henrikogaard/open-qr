@@ -2,14 +2,14 @@
   import '../styles/app.css';
   import ConfirmHost from '$lib/components/ConfirmHost.svelte';
   import { afterNavigate } from '$app/navigation';
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
   import { publicPageview } from '$lib/public-analytics';
 
   afterNavigate(() => {
     const event = publicPageview({
-      ...$page.data.plausible,
-      url: $page.url,
-      authenticated: !!$page.data.user,
+      ...page.data.plausible,
+      url: page.url,
+      authenticated: !!page.data.user,
       dnt: navigator.doNotTrack,
       gpc: navigator.globalPrivacyControl === true
     });
