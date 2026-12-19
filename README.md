@@ -1185,6 +1185,17 @@ npm run test:e2e
 
 ### Docker
 
+The runtime container runs as non-root `node` (`1000:1000`). On Linux (especially when upgrading from an older root-running container), ensure the mounted data directory or named Docker volume and any existing SQLite/WAL files (`openqr.db*`) are owned by `1000:1000` before starting (`docker-compose.yml` handles this migration automatically via `openqr-data-init`):
+
+```bash
+# Bind mount (./data:/data)
+mkdir -p ./data
+sudo chown -R 1000:1000 ./data
+
+# Or existing named Docker volume (e.g. openqr_data:/data)
+docker run --rm -u 0:0 -v openqr_data:/data node:24.22.1-alpine chown -R 1000:1000 /data
+```
+
 Build and run:
 ```bash
 docker build -t open-qr .

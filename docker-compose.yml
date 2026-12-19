@@ -1,10 +1,22 @@
 services:
+  openqr-data-init:
+    image: node:24.22.1-alpine
+    user: "0:0"
+    command: ["sh", "-c", "mkdir -p /data && chown -R 1000:1000 /data"]
+    volumes:
+      - ./data:/data
+    restart: "no"
+
   openqr:
     build: .
+    depends_on:
+      openqr-data-init:
+        condition: service_completed_successfully
     ports:
       - "3000:3000"
     volumes:
-      # Container runs as uid:gid 1000:1000 (node); on Linux ensure ./data is writable by 1000:1000.
+      # Application container runs as uid:gid 1000:1000 (node); openqr-data-init
+      # migrates existing root-owned ./data directories and SQLite files on upgrade.
       - ./data:/data
     environment:
       - DATABASE_URL=/data/openqr.db
