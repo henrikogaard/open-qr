@@ -1,6 +1,10 @@
 import nodemailer from 'nodemailer';
-import { env } from '$env/dynamic/private';
+import * as privateEnv from '$app/env/private';
 import { getSetting } from './settings';
+
+function readEnv(key: keyof typeof privateEnv): string | undefined {
+  return process.env[key] ?? privateEnv[key];
+}
 
 /**
  * Mail provider resolution, in priority order:
@@ -17,24 +21,24 @@ import { getSetting } from './settings';
 type Provider = 'resend' | 'smtp' | 'console';
 
 export function pickProvider(): Provider {
-  if (env.RESEND_API_KEY) return 'resend';
-  if (env.SMTP_HOST) return 'smtp';
+  if (readEnv('RESEND_API_KEY')) return 'resend';
+  if (readEnv('SMTP_HOST')) return 'smtp';
   return 'console';
 }
 
 function fromAddress(): string {
-  return env.MAIL_FROM || env.SMTP_FROM || 'noreply@openqr.local';
+  return readEnv('MAIL_FROM') || readEnv('SMTP_FROM') || 'noreply@openqr.local';
 }
 
 const smtpTransporter =
   pickProvider() === 'smtp'
     ? nodemailer.createTransport({
-        host: env.SMTP_HOST,
-        port: parseInt(env.SMTP_PORT || '587'),
-        secure: env.SMTP_PORT === '465',
+        host: readEnv('SMTP_HOST'),
+        port: parseInt(readEnv('SMTP_PORT') || '587'),
+        secure: readEnv('SMTP_PORT') === '465',
         auth:
-          env.SMTP_USER || env.SMTP_PASS
-            ? { user: env.SMTP_USER, pass: env.SMTP_PASS }
+          readEnv('SMTP_USER') || readEnv('SMTP_PASS')
+            ? { user: readEnv('SMTP_USER'), pass: readEnv('SMTP_PASS') }
             : undefined
       })
     : null;
@@ -43,7 +47,7 @@ async function sendViaResend(to: string, subject: string, text: string, html: st
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      Authorization: `Bearer ${readEnv('RESEND_API_KEY')}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ from: fromAddress(), to, subject, text, html })

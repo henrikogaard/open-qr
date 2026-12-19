@@ -1,6 +1,9 @@
 {
-  "extends": "./.svelte-kit/tsconfig.json",
+  "extends": "$app/tsconfig",
+  "include": ["src", "tests", "*.config.js", "*.config.ts"],
+  "exclude": ["src/service-worker", "build", "data", "playwright-report", "test-results"],
   "compilerOptions": {
+    "types": ["$app/types", "node"],
     "allowJs": true,
     "checkJs": true,
     "esModuleInterop": true,

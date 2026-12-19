@@ -1,14 +1,14 @@
 <script>
-  import { page } from '$app/stores';
+  import { page } from '$app/state';
 
-  let email = '';
-  let code = '';
-  let loading = false;
-  let error = '';
+  const email = $derived(page.url.searchParams.get('email') || '');
+  let code = $state('');
+  let loading = $state(false);
+  let error = $state('');
 
-  $: email = $page.url.searchParams.get('email') || '';
-
-  async function verify() {
+  /** @param {SubmitEvent} event */
+  async function verify(event) {
+    event.preventDefault();
     loading = true;
     error = '';
 
@@ -60,7 +60,7 @@
           </p>
         </div>
 
-        <form on:submit|preventDefault={verify} class="space-y-5">
+        <form onsubmit={verify} class="space-y-5">
           <div>
             <label for="code" class="field-label">Verification code</label>
             <input

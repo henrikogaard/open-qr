@@ -1,6 +1,6 @@
 <script>
   import { onDestroy } from 'svelte';
-  import { browser } from '$app/environment';
+  import { browser } from '$app/env';
   import { confirmState, resolveConfirm } from '$lib/stores/confirm';
 
   /** Focus cancel when the dialog opens — the safer default for destructive actions. */
