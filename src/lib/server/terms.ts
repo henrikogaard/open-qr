@@ -36,6 +36,16 @@ export interface TermsSection {
   body: string[];
 }
 
+function isHosted(hostname: string): boolean {
+  return hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz';
+}
+
+export function termsOperator(ctx: TermsContext, hostname: string): string {
+  return isHosted(hostname)
+    ? 'Ogard Labs AS (Norwegian organisation number 938 990 948)'
+    : ctx.operator;
+}
+
 /**
  * Renders the Terms-of-Use sections as plain structured data so the page can
  * render them with the design system. Fork operators wanting to add or change
@@ -46,8 +56,8 @@ export interface TermsSection {
  * their own jurisdiction before going live with significant traffic.
  */
 export function getTermsSections(ctx: TermsContext, hostname: string): TermsSection[] {
-  const hosted = hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz';
-  const who = ctx.operator || 'the operator of this instance';
+  const hosted = isHosted(hostname);
+  const who = termsOperator(ctx, hostname) || 'the operator of this instance';
   const contact = ctx.contactEmail
     ? `at ${ctx.contactEmail}`
     : 'via the contact channels published by the operator';

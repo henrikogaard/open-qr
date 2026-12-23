@@ -65,9 +65,9 @@ own instance with the same posture.
 
 ### Operator handover for openqr.xyz
 
-The proposed incoming operator is Ogard Labs AS (Norwegian organisation number
-938 990 948). At handover, after the registered name and effective transfer
-date are confirmed, use these values for the hosted instance:
+Ogard Labs AS (Norwegian organisation number 938 990 948) operates the hosted
+service. The terms page identifies this operator on openqr.xyz and www.openqr.xyz.
+At handover, align the hosted settings with the page:
 
 | Setting | Value |
 | --- | --- |

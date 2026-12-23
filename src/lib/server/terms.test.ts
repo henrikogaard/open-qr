@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTermsSections, type TermsContext } from './terms';
+import { getTermsSections, termsOperator, type TermsContext } from './terms';
 
 function context(overrides: Partial<TermsContext> = {}): TermsContext {
   return {
@@ -20,7 +20,12 @@ function context(overrides: Partial<TermsContext> = {}): TermsContext {
 describe('terms privacy text', () => {
   it('links the provider register only on the maintainer instance', () => {
     for (const hostname of ['openqr.xyz', 'www.openqr.xyz']) {
-      const privacy = getTermsSections(context(), hostname).find(s => s.id === 'privacy');
+      const sections = getTermsSections(context(), hostname);
+      const operator = 'Ogard Labs AS (Norwegian organisation number 938 990 948)';
+      expect(termsOperator(context(), hostname)).toBe(operator);
+      expect(sections[0].body.join(' ')).toContain(operator);
+      const privacy = sections.find(s => s.id === 'privacy');
+      expect(privacy?.body.join(' ')).toContain(operator);
       expect(privacy?.providerRegisterUrl).toBe('https://ogard.no/legal/subprocessors#openqr');
       expect(privacy?.body.join(' ')).toContain('EU/EEA');
       expect(privacy?.body.join(' ')).not.toContain('Resend');
@@ -28,6 +33,8 @@ describe('terms privacy text', () => {
       expect(email.flatMap(s => s.body).join(' ')).toContain('delivery logs in the US');
     }
     const other = getTermsSections(context(), 'qr.example.com');
+    expect(termsOperator(context(), 'qr.example.com')).toBe('Example AS');
+    expect(other.flatMap(s => s.body).join(' ')).not.toContain('Ogard Labs AS');
     expect(other.some(s => s.providerRegisterUrl)).toBe(false);
     expect(other.flatMap(s => s.body).join(' ')).not.toContain('EU/EEA');
   });
