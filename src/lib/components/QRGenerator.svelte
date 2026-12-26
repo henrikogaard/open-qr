@@ -3,6 +3,7 @@
   import QRPreview from './QRPreview.svelte';
   import { onDestroy, onMount } from 'svelte';
   import { confirmDialog } from '$lib/stores/confirm';
+  import { draftContent } from '$lib/generator-draft';
   import { EMPTY_UTM, appendUtmParams } from '$lib/utm';
 
   /** @type {{ id: number; email: string; isAdmin: boolean; termsAcceptedVersion?: string | null } | null | undefined} */
@@ -43,9 +44,10 @@
 
   // Static payload forms, one object per content type. Field names and
   // validation live server-side (qr-payloads.ts); the UI just collects them.
+  const emptyWifi = { ssid: '', password: '', encryption: 'WPA', hidden: false };
   let payload = {
     text: { text: '' },
-    wifi: { ssid: '', password: '', encryption: 'WPA', hidden: false },
+    wifi: { ...emptyWifi },
     vcard: { firstName: '', lastName: '', org: '', title: '', phone: '', email: '', url: '', address: '', note: '' },
     event: { title: '', location: '', start: '', end: '', allDay: false, description: '' },
     email: { to: '', subject: '', body: '' },
@@ -90,7 +92,8 @@
 
   // --- Draft persistence -----------------------------------------------------
   // The landing form is long; a refresh shouldn't cost the user their input.
-  // Passwords and one-shot fields (custom slug, campaign) stay out of storage.
+  // Only the selected mode is saved. Wi-Fi details, redirect passwords,
+  // custom slugs and campaign selections stay out of storage.
   // Saving is gated until the stored draft has been restored — reactive
   // statements run at init with default values and would otherwise clobber
   // the draft before onMount gets to read it.
@@ -102,10 +105,8 @@
       localStorage.setItem(
         DRAFT_KEY,
         JSON.stringify({
-          kind, targetUrl,
-          template, foregroundColor, backgroundColor, borderSize, borderStyle,
-          centerType, centerImageUrl, centerText, centerTextColor, errorCorrection,
-          payload, utm, expiresAt
+          ...draftContent({ kind, targetUrl, payload, utm, expiresAt }),
+          ...buildStyle()
         })
       );
     } catch { /* ignore */ }
@@ -114,45 +115,51 @@
   function restoreDraft() {
     let d;
     try {
-      d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      // Remove the old copy before parsing. Even a malformed draft or a
+      // failed write of its replacement must not leave old credentials.
+      localStorage.removeItem(DRAFT_KEY);
+      d = JSON.parse(raw);
     } catch {
       return;
     }
     if (!d || typeof d !== 'object') return;
 
-    if (typeof d.kind === 'string' && payload[d.kind]) kind = d.kind;
-    if (typeof d.targetUrl === 'string') targetUrl = d.targetUrl;
+    const content = draftContent(d);
+    kind = content.kind;
+    if (typeof content.targetUrl === 'string') targetUrl = content.targetUrl;
     if (typeof d.template === 'string') template = d.template;
     if (/^#[0-9a-f]{6}$/i.test(d.foregroundColor || '')) foregroundColor = d.foregroundColor;
     if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) backgroundColor = d.backgroundColor;
     if (typeof d.borderSize === 'string') borderSize = d.borderSize;
     if (typeof d.borderStyle === 'string') borderStyle = d.borderStyle;
     if (typeof d.centerType === 'string') centerType = d.centerType;
-    if (typeof d.centerImageUrl === 'string') centerImageUrl = d.centerImageUrl;
-    if (typeof d.centerText === 'string') centerText = d.centerText;
+    if (centerType === 'image' && typeof d.centerImageUrl === 'string') centerImageUrl = d.centerImageUrl;
+    if (centerType === 'text' && typeof d.centerText === 'string') centerText = d.centerText;
     if (/^#[0-9a-f]{6}$/i.test(d.centerTextColor || '')) centerTextColor = d.centerTextColor;
     if (typeof d.errorCorrection === 'string') errorCorrection = d.errorCorrection;
-    if (typeof d.expiresAt === 'string') expiresAt = d.expiresAt;
+    if (typeof content.expiresAt === 'string') expiresAt = content.expiresAt;
 
-    if (d.payload && typeof d.payload === 'object') {
-      for (const k of Object.keys(payload)) {
-        const saved = d.payload[k];
-        if (!saved || typeof saved !== 'object') continue;
-        for (const field of Object.keys(payload[k])) {
-          const value = saved[field];
-          // Booleans, strings and numbers keep their type; everything else
-          // (undefined, arrays, objects) falls back to the default.
-          if (typeof value === 'boolean' || typeof value === 'string' || typeof value === 'number') {
-            payload[k][field] = value;
-          }
+    const saved = content.payload?.[kind];
+    if (saved && typeof saved === 'object') {
+      for (const field of Object.keys(payload[kind])) {
+        const value = saved[field];
+        if (typeof value === typeof payload[kind][field] || (kind === 'geo' && typeof value === 'number')) {
+          payload[kind][field] = value;
         }
       }
     }
-    if (d.utm && typeof d.utm === 'object') {
+    if (content.utm && typeof content.utm === 'object') {
       for (const field of Object.keys(utm)) {
-        if (typeof d.utm[field] === 'string') utm[field] = d.utm[field];
+        if (typeof content.utm[field] === 'string') utm[field] = content.utm[field];
       }
     }
+  }
+
+  function clearCredentials() {
+    payload.wifi = { ...emptyWifi };
+    password = '';
   }
 
   function clearForm() {
@@ -163,7 +170,7 @@
     centerImageUrl = '';
     payload = {
       text: { text: '' },
-      wifi: { ssid: '', password: '', encryption: 'WPA', hidden: false },
+      wifi: { ...emptyWifi },
       vcard: { firstName: '', lastName: '', org: '', title: '', phone: '', email: '', url: '', address: '', note: '' },
       event: { title: '', location: '', start: '', end: '', allDay: false, description: '' },
       email: { to: '', subject: '', body: '' },
@@ -357,14 +364,16 @@
       borderStyle,
       centerType,
       centerImageUrl: centerType === 'image' ? centerImageUrl : undefined,
-      centerText,
+      centerText: centerType === 'text' ? centerText : undefined,
       centerTextColor,
       errorCorrection
     };
   }
 
   /** True when the current form has enough input to attempt a render. */
-  $: hasInput = isStatic ? true : Boolean(targetUrl.trim());
+  $: hasInput = kind === 'wifi'
+    ? Boolean(payload.wifi.ssid.trim() && (payload.wifi.encryption === 'nopass' || payload.wifi.password))
+    : isStatic || Boolean(targetUrl.trim());
 
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let debounceHandle;
@@ -372,30 +381,20 @@
   let inflight;
 
   async function runPreview() {
-    if (!hasInput) {
-      previewUrl = '';
-      svg = '';
-      error = '';
-      return;
-    }
-    if (needsTerms) {
-      // Don't burn previews until the user has accepted; clear any stale one.
-      previewUrl = '';
-      svg = '';
-      return;
-    }
+    if (kind === 'wifi' || !hasInput || needsTerms) return;
 
-    inflight?.abort();
-    inflight = new AbortController();
+    const controller = new AbortController();
+    inflight = controller;
     previewing = true;
     try {
       const response = await fetch('/api/v1/qr?preview=1', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(isStatic ? { kind, payload: payload[kind], style: buildStyle() } : { targetUrl: finalTargetUrl, style: buildStyle() }),
-        signal: inflight.signal
+        signal: controller.signal
       });
       const result = await response.json();
+      if (controller.signal.aborted) return;
       if (!result.success) {
         throw new Error(result.error?.message || result.message || 'Preview failed');
       }
@@ -403,16 +402,23 @@
       svg = result.data.svg;
       error = '';
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (controller.signal.aborted) return;
       error = err instanceof Error ? err.message : 'Preview failed';
     } finally {
-      previewing = false;
+      if (inflight === controller) previewing = false;
     }
   }
 
   function schedulePreview() {
     clearTimeout(debounceHandle);
-    debounceHandle = setTimeout(runPreview, 200);
+    inflight?.abort();
+    previewing = false;
+    // Invalidate the previous result immediately, even when the next
+    // mode has no automatic preview or the user clears the form.
+    previewUrl = svg = shortUrl = generatedCode = error = '';
+    if (kind !== 'wifi' && hasInput && !needsTerms) {
+      debounceHandle = setTimeout(runPreview, 200);
+    }
   }
 
   // Live preview: re-run whenever any style/url/payload input changes —
@@ -476,6 +482,10 @@
       return;
     }
 
+    clearTimeout(debounceHandle);
+    inflight?.abort();
+    previewing = false;
+    const submitted = previewDeps;
     loading = true;
     error = '';
 
@@ -485,7 +495,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...(isStatic
-            ? { kind, payload: payload[kind] }
+            ? { kind, payload: kind === 'wifi' && payload.wifi.encryption === 'nopass'
+                ? { ...payload.wifi, password: undefined }
+                : payload[kind] }
             : { targetUrl: finalTargetUrl }),
           style: buildStyle(),
           shortCode: customSlug || undefined,
@@ -496,6 +508,7 @@
       });
 
       const result = await response.json();
+      if (submitted !== previewDeps) return;
 
       if (!result.success) {
         throw new Error(result.error?.message || result.message || 'Failed to generate QR code');
@@ -515,7 +528,7 @@
         });
       }
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Failed to generate QR code';
+      if (submitted === previewDeps) error = err instanceof Error ? err.message : 'Failed to generate QR code';
     } finally {
       loading = false;
     }
@@ -592,7 +605,7 @@
     <form class="space-y-5" on:submit|preventDefault={generate}>
       <div>
         <label for="content-type" class="field-label">Content type</label>
-        <select id="content-type" bind:value={kind} class="select">
+        <select id="content-type" bind:value={kind} on:change={clearCredentials} class="select">
           {#each KIND_OPTIONS as option}
             <option value={option.value}>{option.label}</option>
           {/each}
@@ -658,6 +671,9 @@
           <textarea id="payload-text" bind:value={payload.text.text} rows="4" maxlength="1200" class="input" placeholder="Any text — a note, a code, a message…"></textarea>
         </div>
       {:else if kind === 'wifi'}
+        <p class="text-sm text-fg-muted">
+          Use a guest network. Wi-Fi details stay out of drafts and live previews. When you generate the code, the server receives and saves the network name and password. Anyone with the image or active short link can read them.
+        </p>
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
             <label for="wifi-ssid" class="field-label">Network name (SSID)</label>
@@ -665,7 +681,7 @@
           </div>
           <div>
             <label for="wifi-encryption" class="field-label">Security</label>
-            <select id="wifi-encryption" bind:value={payload.wifi.encryption} class="select">
+            <select id="wifi-encryption" bind:value={payload.wifi.encryption} on:change={() => (payload.wifi.password = '')} class="select">
               <option value="WPA">WPA / WPA2 / WPA3</option>
               <option value="WEP">WEP</option>
               <option value="nopass">None (open network)</option>
@@ -970,7 +986,7 @@
           Updating…
         </span>
       {:else if previewUrl}
-        <span class="text-xs text-fg-dim">Live</span>
+        <span class="text-xs text-fg-dim">{kind === 'wifi' ? 'Generated' : 'Live'}</span>
       {/if}
     </div>
     {#if previewUrl}
@@ -990,11 +1006,11 @@
           </div>
           {#if hasInput && needsTerms}
             <p class="mt-3 text-sm font-medium text-fg">Almost there</p>
-            <p class="mt-1 text-xs text-fg-dim">Accept the Terms of Use below to see the live preview.</p>
+            <p class="mt-1 text-xs text-fg-dim">Accept the Terms of Use to {kind === 'wifi' ? 'generate the code' : 'see the live preview'}.</p>
             <button type="button" class="link mt-2 text-xs" on:click={focusTerms}>Take me to it</button>
           {:else}
             <p class="mt-3 text-sm font-medium text-fg">Your QR will appear here</p>
-            <p class="mt-1 text-xs text-fg-dim">{isStatic ? 'Fill in the content — the preview updates as you edit.' : 'Type a URL — the preview updates as you edit.'}</p>
+            <p class="mt-1 text-xs text-fg-dim">{kind === 'wifi' ? 'Select Generate QR code to send the network details and create your code.' : isStatic ? 'Fill in the content — the preview updates as you edit.' : 'Type a URL — the preview updates as you edit.'}</p>
           {/if}
         </div>
       </div>
