@@ -90,7 +90,7 @@
 
   // --- Draft persistence -----------------------------------------------------
   // The landing form is long; a refresh shouldn't cost the user their input.
-  // Passwords and one-shot fields (custom slug, campaign) stay out of storage.
+  // Redirect passwords and one-shot fields (custom slug, campaign) stay out of storage.
   // Saving is gated until the stored draft has been restored — reactive
   // statements run at init with default values and would otherwise clobber
   // the draft before onMount gets to read it.
@@ -658,6 +658,9 @@
           <textarea id="payload-text" bind:value={payload.text.text} rows="4" maxlength="1200" class="input" placeholder="Any text — a note, a code, a message…"></textarea>
         </div>
       {:else if kind === 'wifi'}
+        <p class="text-sm text-fg-muted">
+          Use a guest network. This browser can save the password in a draft. The server receives it for previews and saves it when you create the code. Anyone with the image or active short link can read it.
+        </p>
         <div class="grid gap-4 sm:grid-cols-2">
           <div>
             <label for="wifi-ssid" class="field-label">Network name (SSID)</label>

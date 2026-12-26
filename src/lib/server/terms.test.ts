@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTermsSections, type TermsContext } from './terms';
+import { getTermsSections, termsOperator, type TermsContext } from './terms';
 
 function context(overrides: Partial<TermsContext> = {}): TermsContext {
   return {
@@ -18,11 +18,25 @@ function context(overrides: Partial<TermsContext> = {}): TermsContext {
 }
 
 describe('terms privacy text', () => {
-  it('names the infrastructure providers only on the maintainer instance', () => {
+  it('links the provider register only on the maintainer instance', () => {
     for (const hostname of ['openqr.xyz', 'www.openqr.xyz']) {
-      expect(getTermsSections(context(), hostname).flatMap(section => section.body).join(' ')).toContain('Hetzner');
+      const sections = getTermsSections(context(), hostname);
+      const operator = 'Ogard Labs AS (Norwegian organisation number 938 990 948)';
+      expect(termsOperator(context(), hostname)).toBe(operator);
+      expect(sections[0].body.join(' ')).toContain(operator);
+      const privacy = sections.find(s => s.id === 'privacy');
+      expect(privacy?.body.join(' ')).toContain(operator);
+      expect(privacy?.providerRegisterUrl).toBe('https://ogard.no/legal/subprocessors#openqr');
+      expect(privacy?.body.join(' ')).toContain('EU/EEA');
+      expect(privacy?.body.join(' ')).not.toContain('Resend');
+      const email = getTermsSections(context({ mailProvider: 'resend' }), hostname);
+      expect(email.flatMap(s => s.body).join(' ')).toContain('delivery logs in the US');
     }
-    expect(getTermsSections(context(), 'qr.example.com').flatMap(section => section.body).join(' ')).not.toContain('Hetzner');
+    const other = getTermsSections(context(), 'qr.example.com');
+    expect(termsOperator(context(), 'qr.example.com')).toBe('Example AS');
+    expect(other.flatMap(s => s.body).join(' ')).not.toContain('Ogard Labs AS');
+    expect(other.some(s => s.providerRegisterUrl)).toBe(false);
+    expect(other.flatMap(s => s.body).join(' ')).not.toContain('EU/EEA');
   });
 
   it('describes the configured cleanup, email delivery and optional threat checks', () => {
@@ -33,6 +47,17 @@ describe('terms privacy text', () => {
     expect(notice({ mailProvider: 'resend', threatChecks: true })).toContain('Resend receives');
     expect(notice({ threatChecks: true })).toContain('External threat checks');
     expect(notice({})).not.toContain('External threat checks');
+  });
+
+  it('covers static content, claim cookies, and individual scan details without promising anonymous logs', () => {
+    const notice = getTermsSections(context({ threatChecks: true }), 'openqr.xyz')
+      .flatMap(section => section.body).join(' ');
+    for (const detail of ['Wi-Fi passwords', 'openqr_claims', '90 days', 'recent scan times',
+      'Expiry stops redirects', 'PhishTank', 'within 30 days of copying', 'Datatilsynet']) {
+      expect(notice).toContain(detail);
+    }
+    expect(notice).not.toContain('one functional cookie');
+    expect(notice.match(/weekly digest/g)).toHaveLength(1);
   });
 
   it('discloses Plausible when the integration is enabled', () => {

@@ -1,11 +1,12 @@
 import type { PageServerLoad } from './$types';
-import { getTermsContext, getTermsSections } from '$lib/server/terms';
+import { getTermsContext, getTermsSections, termsOperator } from '$lib/server/terms';
 
 export const load: PageServerLoad = async ({ url }) => {
   const ctx = getTermsContext();
   return {
     terms: {
       ...ctx,
+      operator: termsOperator(ctx, url.hostname),
       sections: getTermsSections(ctx, url.hostname)
     }
   };

@@ -98,8 +98,8 @@ A self-hosted, open-source QR code generator with optional OTP authentication, a
 
 ### Analytics & Privacy
 - **Scan tracking**: Count scans with timestamp, country (from IP), and device info
-- **Privacy-first**: No raw IP storage (SHA-256 hashed), no fingerprinting, no third-party trackers by default
-- **No cookies for tracking**: Only authentication session cookies
+- **Scan logs**: Keyed IP hash and browser hash for redirect statistics
+- **Functional cookies** for login, code claims and password gates
 
 ---
 
@@ -185,7 +185,7 @@ matter more than individual codes.
 Each successful redirect records a timestamp, coarse country from trusted proxy
 headers when present, device class, and hashed IP/User-Agent values (the IP
 hash is keyed with a per-install pepper). Raw IP addresses and raw
-User-Agent strings are not persisted.
+User-Agent strings are excluded from this table. Login sessions can store up to 250 characters of User-Agent data.
 
 **Admin settings**
 Most product behavior is stored in SQLite and can be changed at runtime from
@@ -1298,14 +1298,12 @@ cloudflared tunnel --url http://localhost:3000
 
 Open-QR is designed with privacy as a core principle:
 
-- **No raw IP addresses**: All IPs are hashed with a per-install key before
-  storage
-- **No fingerprinting**: No browser fingerprinting or unique visitor tracking
+- **Pseudonymous scans** use derived identifiers to estimate unique visits. Time, country, device class and variant can reveal individual visits on low-volume codes.
 - **No third-party services by default**: No Google Analytics and no external trackers unless the operator enables an optional integration
 - **Optional Plausible**: Operators can enable signed-out home/terms pageviews. The local client sends only canonical public paths, without query, fragment, referrer or account/QR data. DNT and GPC suppress requests. The collector receives normal connection IP and User-Agent metadata. Document the collector and retention before activation. No remote script or persistent history listener is installed; signed-in and non-allowlisted routes never send events.
-- **Minimal data collection**: Only scan timestamps and rough country (optional)
-- **No cookies for tracking**: Only authentication session cookies
-- **Self-hosted**: Your data stays on your server
+- **Static payloads** can include contact details and Wi-Fi passwords. The generator sends previews to the server and saves created payloads. The browser can also save a local draft.
+- **Functional cookies** for login, code claims and password gates
+- **External recipients** can include email providers, webhook destinations, public page analytics and threat checks. Review the privacy section at `/terms#privacy` and settings for each installation before use.
 
 ---
 

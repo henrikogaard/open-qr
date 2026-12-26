@@ -30,7 +30,7 @@
     },
     {
       title: 'Scan analytics',
-      desc: 'Count scans, country (from your reverse-proxy header), and device class — no fingerprinting, no trackers.',
+      desc: 'Count scans, country (from your reverse-proxy header), and device class — with approximate unique visits.',
       icon: 'chart'
     },
     {
@@ -49,15 +49,15 @@
   const privacyYes = [
     'Total scan count per QR code',
     'Country code from your reverse-proxy header (Cloudflare, Vercel, Fly, etc.), if present',
-    'A SHA-256 hash of the visitor IP — the raw IP is never stored',
+    'Keyed IP hash and browser hash in redirect logs, used to estimate repeat visits',
     'Device class (mobile / tablet / desktop / bot) derived from User-Agent before it is hashed',
-    'Authentication session cookies — only if you log in'
+    'Functional cookies for login, code claims and password checks'
   ];
   const privacyNo = [
-    'Raw IP addresses or full request fingerprints',
+    'Raw IP addresses in the scan table',
     'Third-party trackers by default; operators may explicitly enable Plausible',
     'Personal data brokers or ad networks of any kind',
-    'Cross-site cookies, localStorage profiling, or telemetry'
+    'Advertising cookies or cross-site ad profiles'
   ];
 
   const apiSnippet = `curl -X POST https://your-host/api/v1/qr \\
@@ -123,7 +123,7 @@
         <p class="eyebrow">Generate</p>
         <h2 class="mt-2 text-3xl font-semibold tracking-tight text-fg">Build one now.</h2>
         <p class="mt-2 max-w-xl text-fg-muted">
-          No sign-up required — anonymous codes are enabled by default. Sign in first and
+          By default, you can create codes without signing in. Sign in first and
           everything you generate stays manageable in your dashboard.
         </p>
       </div>
@@ -205,15 +205,15 @@
       <div>
         <p class="eyebrow">Privacy & tracking</p>
         <h2 class="mt-2 text-3xl font-semibold tracking-tight text-fg">
-          Privacy by default, not by promise.
+          What happens when you create or scan a code?
         </h2>
         <p class="mt-4 text-fg-muted">
-          You run Open-QR on your own infrastructure. Operators can enable Plausible
+          The server receives code contents for previews and saves them when you create a code. This browser may also keep a draft. Operators can enable Plausible
           to count signed-out visits to this page and the terms page, without analytics
           cookies. Login, dashboard and QR redirect pages are excluded. URL parameters,
           QR contents and account data are not sent. The collector receives your IP address
           and browser type; Do Not Track and Global Privacy Control are respected.
-          <a href="/terms" class="underline">Read the privacy details</a>.
+          <a href="/terms#privacy" class="underline">Read the privacy details</a>.
         </p>
         <p class="mt-4 text-fg-muted">
           The full source is on GitHub under the MIT license. Audit it, fork it, deploy it.
@@ -243,7 +243,7 @@
             <span class="grid h-6 w-6 place-items-center rounded-full bg-danger/15 text-danger">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </span>
-            <h3 class="text-base font-semibold text-fg">What is never collected</h3>
+            <h3 class="text-base font-semibold text-fg">What the app excludes</h3>
           </div>
           <ul class="mt-4 space-y-2 text-sm text-fg-muted">
             {#each privacyNo as item}
@@ -302,7 +302,7 @@
     </h2>
     <p class="mt-4 text-fg-muted">
       Open-QR ships as a single Docker image with embedded SQLite. Bring your own SMTP for
-      email OTP, or run it fully anonymous. There's nothing else to set up.
+      email OTP, or allow code creation without signing in. There's nothing else to set up.
     </p>
 
     <div class="mt-6 inline-flex items-center gap-2 rounded-md border border-border-strong bg-surface px-4 py-2 font-mono text-sm text-fg">

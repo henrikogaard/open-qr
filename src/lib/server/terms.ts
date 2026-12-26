@@ -31,8 +31,19 @@ export function getTermsContext(): TermsContext {
 
 export interface TermsSection {
   id?: string;
+  providerRegisterUrl?: string;
   heading: string;
   body: string[];
+}
+
+function isHosted(hostname: string): boolean {
+  return hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz';
+}
+
+export function termsOperator(ctx: TermsContext, hostname: string): string {
+  return isHosted(hostname)
+    ? 'Ogard Labs AS (Norwegian organisation number 938 990 948)'
+    : ctx.operator;
 }
 
 /**
@@ -45,7 +56,8 @@ export interface TermsSection {
  * their own jurisdiction before going live with significant traffic.
  */
 export function getTermsSections(ctx: TermsContext, hostname: string): TermsSection[] {
-  const who = ctx.operator || 'the operator of this instance';
+  const hosted = isHosted(hostname);
+  const who = termsOperator(ctx, hostname) || 'the operator of this instance';
   const contact = ctx.contactEmail
     ? `at ${ctx.contactEmail}`
     : 'via the contact channels published by the operator';
@@ -56,27 +68,27 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       body: [
         `These Terms govern your use of the hosted ${ctx.brandName} service ("the Service") operated by ${who}. They do not govern the underlying Open-QR software, which is released under the MIT license and may be freely used, modified, and self-hosted by anyone.`,
         'If you self-host your own instance of Open-QR, these Terms do not apply to you or to your users — your instance is governed by whatever terms you choose to publish (or none at all).',
-        'Bug reports, security disclosures, and code contributions to the upstream project are governed by the project\'s LICENSE and any CONTRIBUTING file in the repository, not by these Terms. Contributing code does not require assigning copyright; contributors retain ownership under the MIT license.'
+        'Bug reports, security disclosures, and code contributions to the upstream project are governed by the project\'s LICENSE and any CONTRIBUTING file in the repository. Contributors retain ownership under the MIT license.'
       ]
     },
     {
       heading: '2. The Service',
       body: [
-        `${ctx.brandName} generates QR codes that redirect through ${who}'s servers to a target URL you supply. The operator records scans so you can see counts, enforces optional expiry and password gates, and surfaces aggregate analytics in the dashboard.`,
-        'Depending on the operator\'s configuration, you may be able to use the Service anonymously or only with an account. Anonymous codes have no recovery path — once created, only the operator can identify or remove them.'
+        `${ctx.brandName} lets you create links that redirect through the Service and static codes that carry their contents directly. For redirects, owners can view scan statistics and set an expiry or a password. Test the destination before printing a code.`,
+        'Where creation without signing in is enabled, you can claim eligible codes by signing in with the same browser while its claim cookie is present. Other people using that browser may be able to claim them too. If you lose the cookie we may be unable to verify ownership.'
       ]
     },
     {
       heading: '3. Who may use it',
       body: [
-        'You must be at least the age of digital consent in your jurisdiction to create an account (16 in much of the EU; lower in some member states; 13 in the US). The Service is not intended for younger users and the operator will delete any account known to belong to one.',
+        'To create an account, you must be at least the age of digital consent where you live and have any other required permission from a parent or guardian. The operator removes accounts known to be below the minimum age.',
         'You confirm that you have the legal capacity to enter into these Terms — for an organisation, that you are authorised to bind it.'
       ]
     },
     {
       heading: '4. Your content remains yours',
       body: [
-        'You retain all rights to the URLs you encode and to any content reached through them. The operator does not claim any licence, ownership, or right to re-use the destinations you submit, beyond the technical processing necessary to render the redirect and record the scan.'
+        'You keep your rights in the material you provide. You authorise the processing needed to generate and store the code, serve its contents, check links for abuse and provide the statistics and integrations described here. Only use material you are entitled to share. Tell people about any scan tracking or onward sharing you arrange.'
       ]
     },
     {
@@ -98,32 +110,39 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
     },
     {
       id: 'privacy',
+      ...(hosted ? { providerRegisterUrl: 'https://ogard.no/legal/subprocessors#openqr' } : {}),
       heading: '6. What is collected, and how long it is kept',
       body: [
-        'For every scan: a keyed HMAC-SHA-256 of the visitor\'s IP address, a SHA-256 hash of the User-Agent string, a coarse device class (mobile / tablet / desktop / bot), the country code when supplied by the upstream reverse proxy (Cloudflare, Vercel, Fly, Netlify, etc.), and a timestamp. The scan table stores these derived identifiers. Hosting systems may also process IP addresses and browser information when they serve requests.',
-        'For accounts: your email address, OTP login codes (hashed), session identifiers, and any API keys you issue (hashed only).',
-        'Retention: scan logs live as long as the QR code they belong to and are deleted when the code is deleted. Sessions auto-expire after 30 days. OTP codes expire after 10 minutes and are single-use.',
+        'When you preview a code, your browser sends the contents to the server to render the image. Creating a code also saves its contents, including the destination or static data, settings and any owner or claim reference. A static code can contain contact details or a Wi-Fi password. Anyone with the image can read it. The short link can also display the contents. Keep secrets and sensitive personal information out of codes.',
+        'Scanning a static image directly does not call our redirect service. On a URL redirect, the scan log records time, an IP address hash keyed to the installation, a browser identifier hash, broad device type, country if provided by the proxy, and any selected variant. These values can link visits. They are not anonymous. Hosting systems can separately process IP addresses, URLs and browser details for delivery and security.',
+        'The owner can see totals, estimated unique visits and recent scan times with country and device type. The destination site receives a separate request from your browser, including your IP address, and applies its own privacy rules.',
+        'For accounts we store email, terms acceptance, preferences, hashes of login codes, session identifiers and API keys, and up to 250 characters of browser information per session. Configured webhooks include a delivery address, signing secret and delivery status.',
+        'Scan records stay with the code until deletion. Expiry stops redirects but does not delete the records. Deleting a code removes its scan log from the active database. Copies already printed, downloaded or sent to other systems can remain. Login sessions expire after 30 days and single-use login codes after 10 minutes. The cleanup job removes expired sessions and used or expired login codes.',
         ctx.staleAccountDays > 0
           ? `The cleanup job also removes non-admin accounts created more than ${ctx.staleAccountDays} days ago if they have no QR codes, API keys, sessions or pending login codes.`
           : 'Automatic cleanup of empty accounts is disabled on this instance.',
         'When a code owner enables a scan webhook, their endpoint receives the short code, destination URL, variant (if any), time, country (when available) and device class for a human scan.',
-        'If you report abuse, we store the destination, reason, details you provide and optional contact email to investigate. Reports can remain after the code is removed. Contact the operator about retention or erasure.',
+        'An abuse report includes the destination, reason, description and optional email. Reports can outlast a code. Retention depends on investigation, repeat abuse and any legal claims. Technical logs may be needed to diagnose failures or investigate incidents. Neither has a fixed deletion period in the app.',
         ...(ctx.mailProvider === 'resend' ? ['Resend receives the recipient address and login-code email for delivery.'] : ctx.mailProvider === 'smtp' ? ['The configured email provider receives the recipient address and login-code email for delivery.'] : ['Login codes are written to the operator’s console for delivery when email is not configured.']),
-        ...(ctx.threatChecks ? ['External threat checks can send the destination URL to the threat-data services configured by this operator to check it for abuse.'] : []),
+        'If you opt into an available weekly digest, the email service also handles scan counts, short codes and top destination URLs. You can turn digests off.',
+        ...(ctx.threatChecks ? ['External threat checks may send the full destination URL to Google Web Risk, URLhaus or PhishTank, depending on configuration. Spamhaus domain checks can share the hostname through DNS.'] : []),
         ctx.plausibleEnabled && ctx.plausibleDomain
           ? `This instance uses Plausible Analytics for ${ctx.plausibleDomain} to count signed-out visits to the home and terms pages only. Login, dashboard, QR redirects, reports and signed-in visits are excluded. No analytics cookies or third-party tracking script are used. Requests contain only the public page path, with no query parameters, fragments, referrer, QR contents or account data. The receiving service processes the connection IP address and browser User-Agent. Do Not Track and Global Privacy Control are respected. Contact the operator for analytics retention details.`
           : 'There are no third-party trackers, pixels, analytics SDKs, or advertising integrations. The Service does not profile users or make automated decisions that produce legal effects about you (GDPR Article 22).',
         `The data controller for this instance is ${who}${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}. Contact the operator for questions about how your data is handled.`,
-        ...(hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz' ? [
-          'Gigahost AS in Norway and Hetzner Online GmbH in Finland or Germany may each run servers and databases and store or replicate account data, QR destinations and scan records in these EU/EEA locations. The operator may also keep encrypted local copies on its own equipment for recovery and restore testing.'
+        ...(hosted ? [
+          'We run OpenQR in the EU/EEA, including Norway. Providers may run servers and databases and store, move or replicate account data, QR destinations, scan records and backups within this area. We may keep encrypted local copies on equipment we control for recovery and restore testing. Our target is to remove separate recovery copies within 30 days of copying. Older copies may remain.',
+          'Webhook destinations chosen by code owners may be outside the EEA. Ask us about the countries and safeguards for transfers we arrange, including a copy of applicable standard contractual clauses.',
+          ...(ctx.threatChecks ? ['Threat checks may send destination URLs outside the EEA.'] : []),
+          ...(ctx.mailProvider === 'resend' ? ['Resend stores the recipient address, message content and delivery logs in the US, even when sent from the EU.'] : [])
         ] : [])
       ]
     },
     {
       heading: '7. Cookies and local storage',
       body: [
-        'The Service uses one functional cookie (`auth_session`) when you log in — it is HttpOnly, SameSite=Strict, and marked Secure when served over HTTPS. There are no advertising or analytics cookies.',
-        'Browser localStorage is used to remember your acceptance of these Terms (for anonymous users) and your theme preference. This is strictly necessary for the requested functionality and does not require ePrivacy consent.'
+        'Signing in sets the auth_session cookie for up to 30 days. Making a code without signing in can set openqr_claims for 90 days. A successful password check sets a cookie for that link for 10 minutes. Blocking these cookies can prevent sign-in, claiming or opening protected links.',
+        'This browser can remember terms acceptance, theme and dashboard choices, and a generator draft including URLs, contact fields and Wi-Fi passwords. Drafts can survive sign-out. Clear the form on a shared device. Clearing site data also removes your claim cookie. Neither action deletes codes saved on the server.'
       ]
     },
     {
@@ -132,29 +151,29 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
         'If you are in the EU, EEA, UK, or another jurisdiction with comparable data-protection law, you have the right to:',
         '• Access your personal data and receive a copy of it.',
         '• Rectify inaccurate personal data.',
-        '• Erase your personal data ("right to be forgotten"). Deleting your account triggers this; you can also delete individual QR codes at any time from the dashboard.',
+        '• Ask for deletion of data or your account. Signed-in owners can delete individual codes from the dashboard.',
         '• Restrict or object to processing based on legitimate interest (see section 9).',
-        '• Receive your data in a portable, machine-readable format. The REST API exposes this.',
+        '• Receive data in a portable, machine-readable format where applicable.',
         '• Withdraw consent at any time, where processing is based on consent. Withdrawal does not affect lawfulness of processing carried out before withdrawal.',
-        '• Lodge a complaint with a supervisory authority — typically the data-protection authority in your country of residence. The operator\'s primary supervisory authority (where applicable) is named in their published privacy notice.',
+        '• Complain to your local data protection authority.' + (hosted ? ' In Norway you can contact Datatilsynet at www.datatilsynet.no.' : ''),
         'To exercise any of these rights, contact the operator ' + contact + '.'
       ]
     },
     {
       heading: '9. Legal basis (EU / UK users)',
       body: [
-        'Account creation, code management, authentication, and API key issuance: necessary for performance of the contract you enter into when you sign up (GDPR Art 6(1)(b)).',
-        'Scan analytics (hashed identifiers, country, device class): legitimate interest in operating the Service and providing aggregate analytics to code owners (Art 6(1)(f)). The hash-only design is what keeps this proportionate. You may object to this processing under Article 21; you can contact the operator even if you only scanned a code and have no account. Include the short code and approximate scan time so the operator can investigate.',
-        'Blocklist enforcement and abuse handling: legitimate interest in not facilitating unlawful activity (Art 6(1)(f)).',
-        'Sending OTP login codes by email: performance of the contract (Art 6(1)(b)).'
+        'We process account and code details to provide requested features under the contract with the creator, including sign-in, code delivery, integrations and optional digests (Article 6(1)(b)).',
+        'We have legitimate interests in routing visits, understanding use and providing code owners with scan statistics (Article 6(1)(f)). We use derived identifiers and coarse categories in the scan log. You may object even without an account. The short code and approximate scan time help us investigate.',
+        'We also rely on legitimate interests in preventing abuse and protecting visitors when reviewing reports, applying blocklists and checking links (Article 6(1)(f)).',
+        ...(ctx.plausibleEnabled && ctx.plausibleDomain ? ['We use public page counts to understand demand for the service (legitimate interests, Article 6(1)(f)).'] : [])
       ]
     },
     {
       heading: '10. Operator rights and changes',
       body: [
-        'The operator may block, disable, or delete any QR code or account that violates these Terms, that is reported as abusive, or that the operator is required to remove by a competent authority.',
-        'The operator may share data with law enforcement when legally compelled to do so. Because so little is retained, there is usually nothing of investigative value to share.',
-        'The operator may update these Terms. The version string at the top of this page is bumped on material changes. Logged-in users will be prompted to re-accept on their next use; anonymous users will be prompted again the next time they create a code. Continued use after a change constitutes acceptance.'
+        'The operator may restrict codes or accounts while investigating abuse and may remove them if they violate these Terms or an authority requires removal.',
+        'Where legally required the operator may disclose information to authorities. Contact the operator if you believe a restriction was applied in error.',
+        'For material changes, the operator updates the acceptance version. The generator asks you to accept the new version before creating a new code. You may stop using the service and contact the operator about deletion.'
       ]
     },
     {
