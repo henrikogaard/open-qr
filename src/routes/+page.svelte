@@ -208,7 +208,7 @@
           What happens when you create or scan a code?
         </h2>
         <p class="mt-4 text-fg-muted">
-          The server receives code contents for previews and saves them when you create a code. This browser may also keep a draft. Operators can enable Plausible
+          The server receives code contents for live previews and saves them when you create a code. This browser may keep a draft. Wi-Fi details skip drafts and previews and are sent only when you generate the code. Operators can enable Plausible
           to count signed-out visits to this page and the terms page, without analytics
           cookies. Login, dashboard and QR redirect pages are excluded. URL parameters,
           QR contents and account data are not sent. The collector receives your IP address

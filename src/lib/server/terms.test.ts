@@ -52,7 +52,9 @@ describe('terms privacy text', () => {
   it('covers static content, claim cookies, and individual scan details without promising anonymous logs', () => {
     const notice = getTermsSections(context({ threatChecks: true }), 'openqr.xyz')
       .flatMap(section => section.body).join(' ');
-    for (const detail of ['Wi-Fi passwords', 'openqr_claims', '90 days', 'recent scan times',
+    for (const detail of ['Drafts exclude Wi-Fi network details and redirect passwords',
+      'sends network details only when you generate the code', 'Older drafts may contain Wi-Fi passwords',
+      'openqr_claims', '90 days', 'recent scan times',
       'Expiry stops redirects', 'PhishTank', 'within 30 days of copying', 'Datatilsynet']) {
       expect(notice).toContain(detail);
     }

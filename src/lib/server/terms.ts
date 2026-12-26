@@ -113,7 +113,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       ...(hosted ? { providerRegisterUrl: 'https://ogard.no/legal/subprocessors#openqr' } : {}),
       heading: '6. What is collected, and how long it is kept',
       body: [
-        'When you preview a code, your browser sends the contents to the server to render the image. Creating a code also saves its contents, including the destination or static data, settings and any owner or claim reference. A static code can contain contact details or a Wi-Fi password. Anyone with the image can read it. The short link can also display the contents. Keep secrets and sensitive personal information out of codes.',
+        'Live previews send the selected content to the server to render the image. The generator skips live previews for Wi-Fi and sends network details only when you generate the code. Creating a code also saves its contents, including the destination or static data, settings and any owner or claim reference. A static code can contain contact details or a Wi-Fi password. Anyone with the image can read it. The short link can also display the contents. Keep secrets and sensitive personal information out of codes.',
         'Scanning a static image directly does not call our redirect service. On a URL redirect, the scan log records time, an IP address hash keyed to the installation, a browser identifier hash, broad device type, country if provided by the proxy, and any selected variant. These values can link visits. They are not anonymous. Hosting systems can separately process IP addresses, URLs and browser details for delivery and security.',
         'The owner can see totals, estimated unique visits and recent scan times with country and device type. The destination site receives a separate request from your browser, including your IP address, and applies its own privacy rules.',
         'For accounts we store email, terms acceptance, preferences, hashes of login codes, session identifiers and API keys, and up to 250 characters of browser information per session. Configured webhooks include a delivery address, signing secret and delivery status.',
@@ -142,7 +142,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       heading: '7. Cookies and local storage',
       body: [
         'Signing in sets the auth_session cookie for up to 30 days. Making a code without signing in can set openqr_claims for 90 days. A successful password check sets a cookie for that link for 10 minutes. Blocking these cookies can prevent sign-in, claiming or opening protected links.',
-        'This browser can remember terms acceptance, theme and dashboard choices, and a generator draft including URLs, contact fields and Wi-Fi passwords. Drafts can survive sign-out. Clear the form on a shared device. Clearing site data also removes your claim cookie. Neither action deletes codes saved on the server.'
+        'This browser can remember terms acceptance, theme and dashboard choices, and a draft of the selected content type, including URLs or contact details. Drafts exclude Wi-Fi network details and redirect passwords. Older drafts may contain Wi-Fi passwords until you reopen the generator or clear site data. Drafts can survive sign-out. Clear the form on a shared device. Clearing site data also removes your claim cookie. Neither action deletes codes saved on the server.'
       ]
     },
     {

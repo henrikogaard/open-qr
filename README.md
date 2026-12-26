@@ -1290,7 +1290,7 @@ Open-QR is designed with privacy as a core principle:
 - **Pseudonymous scans** use derived identifiers to estimate unique visits. Time, country, device class and variant can reveal individual visits on low-volume codes.
 - **No third-party services by default**: No Google Analytics and no external trackers unless the operator enables an optional integration
 - **Optional Plausible**: Operators can enable signed-out home/terms pageviews. The local client sends only canonical public paths, without query, fragment, referrer or account/QR data. DNT and GPC suppress requests. The collector receives normal connection IP and User-Agent metadata. Document the collector and retention before activation. No remote script or persistent history listener is installed; signed-in and non-allowlisted routes never send events.
-- **Static payloads** can include contact details and Wi-Fi passwords. The generator sends previews to the server and saves created payloads. The browser can also save a local draft.
+- **Static payloads** can include contact details and Wi-Fi passwords. The generator sends content to the server for live previews and saves created payloads. Wi-Fi details are excluded from previews and browser drafts. They are sent and saved when you generate the code. Reopening the generator removes Wi-Fi details from old drafts on that browser.
 - **Functional cookies** for login, code claims and password gates
 - **External recipients** can include email providers, webhook destinations, public page analytics and threat checks. Review the privacy section at `/terms#privacy` and settings for each installation before use.
 
