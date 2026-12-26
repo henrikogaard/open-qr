@@ -49,6 +49,17 @@ describe('terms privacy text', () => {
     expect(notice({})).not.toContain('External threat checks');
   });
 
+  it('covers static content, claim cookies, and individual scan details without promising anonymous logs', () => {
+    const notice = getTermsSections(context({ threatChecks: true }), 'openqr.xyz')
+      .flatMap(section => section.body).join(' ');
+    for (const detail of ['Wi-Fi passwords', 'openqr_claims', '90 days', 'recent scan times',
+      'Expiry stops redirects', 'PhishTank', 'within 30 days of copying', 'Datatilsynet']) {
+      expect(notice).toContain(detail);
+    }
+    expect(notice).not.toContain('one functional cookie');
+    expect(notice.match(/weekly digest/g)).toHaveLength(1);
+  });
+
   it('discloses Plausible when the integration is enabled', () => {
     const sections = getTermsSections(
       context({ plausibleEnabled: true, plausibleDomain: 'qr.example.com' }), 'qr.example.com'

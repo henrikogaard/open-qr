@@ -32,7 +32,7 @@
       <section id={section.id}>
         <h2 class="mb-3 text-lg font-semibold text-fg">{section.heading}</h2>
         {#if section.id === 'privacy'}
-          <p class="mb-3">Privacy notice last updated <time datetime="2026-12-09">9 December 2026</time></p>
+          <p class="mb-3">Privacy notice last updated <time datetime="2026-12-26">26 December 2026</time></p>
         {/if}
         <div class="space-y-3">
           {#each section.body as paragraph}
