@@ -26,10 +26,13 @@ describe('terms privacy text', () => {
       expect(sections[0].body.join(' ')).toContain(operator);
       const privacy = sections.find(s => s.id === 'privacy');
       expect(privacy?.body.join(' ')).toContain(operator);
-      expect(privacy?.providerRegisterUrl).toBe('https://ogard.no/legal/subprocessors#openqr');
+      expect(privacy?.providerRegisterUrl).toBe('https://ogardlabs.no/legal/subprocessors/#openqr');
       expect(privacy?.body.join(' ')).toContain('EU/EEA');
       expect(privacy?.body.join(' ')).not.toContain('Resend');
       const email = getTermsSections(context({ mailProvider: 'resend' }), hostname);
+      expect(email.find(s => s.id === 'privacy')?.providerRegisterUrl).toBe(privacy?.providerRegisterUrl);
+      expect(email.flatMap(s => s.body).join(' ')).not.toContain('Resend');
+      expect(email.flatMap(s => s.body).join(' ')).toContain('recipient address and login-code email');
       expect(email.flatMap(s => s.body).join(' ')).toContain('delivery logs in the US');
     }
     const other = getTermsSections(context(), 'qr.example.com');

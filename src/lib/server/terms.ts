@@ -57,6 +57,7 @@ export function termsOperator(ctx: TermsContext, hostname: string): string {
  */
 export function getTermsSections(ctx: TermsContext, hostname: string): TermsSection[] {
   const hosted = isHosted(hostname);
+  const mailService = ctx.mailProvider === 'resend' && !hosted ? 'Resend' : 'The configured email provider';
   const who = termsOperator(ctx, hostname) || 'the operator of this instance';
   const contact = ctx.contactEmail
     ? `at ${ctx.contactEmail}`
@@ -110,7 +111,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
     },
     {
       id: 'privacy',
-      ...(hosted ? { providerRegisterUrl: 'https://ogard.no/legal/subprocessors#openqr' } : {}),
+      ...(hosted ? { providerRegisterUrl: 'https://ogardlabs.no/legal/subprocessors/#openqr' } : {}),
       heading: '6. What is collected, and how long it is kept',
       body: [
         'Live previews send the selected content to the server to render the image. The generator skips live previews for Wi-Fi and sends network details only when you generate the code. Creating a code also saves its contents, including the destination or static data, settings and any owner or claim reference. A static code can contain contact details or a Wi-Fi password. Anyone with the image can read it. The short link can also display the contents. Keep secrets and sensitive personal information out of codes.',
@@ -123,7 +124,9 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
           : 'Automatic cleanup of empty accounts is disabled on this instance.',
         'When a code owner enables a scan webhook, their endpoint receives the short code, destination URL, variant (if any), time, country (when available) and device class for a human scan.',
         'An abuse report includes the destination, reason, description and optional email. Reports can outlast a code. Retention depends on investigation, repeat abuse and any legal claims. Technical logs may be needed to diagnose failures or investigate incidents. Neither has a fixed deletion period in the app.',
-        ...(ctx.mailProvider === 'resend' ? ['Resend receives the recipient address and login-code email for delivery.'] : ctx.mailProvider === 'smtp' ? ['The configured email provider receives the recipient address and login-code email for delivery.'] : ['Login codes are written to the operator’s console for delivery when email is not configured.']),
+        ctx.mailProvider === 'console'
+          ? 'Login codes are written to the operator’s console for delivery when email is not configured.'
+          : `${mailService} receives the recipient address and login-code email for delivery.`,
         'If you opt into an available weekly digest, the email service also handles scan counts, short codes and top destination URLs. You can turn digests off.',
         ...(ctx.threatChecks ? ['External threat checks may send the full destination URL to Google Web Risk, URLhaus or PhishTank, depending on configuration. Spamhaus domain checks can share the hostname through DNS.'] : []),
         ctx.plausibleEnabled && ctx.plausibleDomain
@@ -134,7 +137,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
           'We run OpenQR in the EU/EEA, including Norway. Providers may run servers and databases and store, move or replicate account data, QR destinations, scan records and backups within this area. We may keep encrypted local copies on equipment we control for recovery and restore testing. Our target is to remove separate recovery copies within 30 days of copying. Older copies may remain.',
           'Webhook destinations chosen by code owners may be outside the EEA. Ask us about the countries and safeguards for transfers we arrange, including a copy of applicable standard contractual clauses.',
           ...(ctx.threatChecks ? ['Threat checks may send destination URLs outside the EEA.'] : []),
-          ...(ctx.mailProvider === 'resend' ? ['Resend stores the recipient address, message content and delivery logs in the US, even when sent from the EU.'] : [])
+          ...(ctx.mailProvider === 'resend' ? ['Our email provider stores the recipient address, message content and delivery logs in the US, even when sent from the EU.'] : [])
         ] : [])
       ]
     },
