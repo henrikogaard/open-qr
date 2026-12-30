@@ -218,14 +218,16 @@
   async function onTermsToggle(ev) {
     const target = /** @type {HTMLInputElement} */ (ev.target);
     termsAccepted = target.checked;
-    if (!termsAccepted) return;
     if (isAuthed) {
+      if (!termsAccepted) return;
       try {
         await fetch('/api/v1/auth/accept-terms', { method: 'POST' });
       } catch {/* ignore */}
     } else {
       try {
-        localStorage.setItem(TERMS_LOCAL_KEY, termsVersion);
+        // A restored draft can trigger a preview as soon as the form mounts.
+        if (termsAccepted) localStorage.setItem(TERMS_LOCAL_KEY, termsVersion);
+        else localStorage.removeItem(TERMS_LOCAL_KEY);
       } catch {/* ignore */}
     }
   }

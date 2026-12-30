@@ -1,5 +1,42 @@
 import { expect, test } from '@playwright/test';
 
+test('unchecking terms keeps a guest contact draft out of previews after reload', async ({ page }) => {
+  const previews: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().includes('/api/v1/qr?preview=1')) {
+      previews.push(request.postDataJSON().payload.email);
+    }
+  });
+  await page.clock.install();
+  await page.goto('/');
+  const terms = page.locator('#terms-accept');
+  const email = page.locator('#vcard-email');
+  const image = page.locator('img[alt="QR Code"]');
+  await page.locator('#content-type').selectOption('vcard');
+  await page.locator('#vcard-first').fill('Example');
+  await email.fill('first@example.test');
+  await terms.check();
+  await page.clock.runFor(500);
+  await expect(image).toBeVisible();
+  expect(previews).toEqual(['first@example.test']);
+
+  await terms.uncheck();
+  await email.fill('edited@example.test');
+  await page.clock.runFor(500);
+  await expect(image).toHaveCount(0);
+  await page.reload();
+  await expect(email).toHaveValue('edited@example.test');
+  await page.clock.runFor(500);
+  await expect(terms).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Generate QR code' })).toBeDisabled();
+  expect(previews).toEqual(['first@example.test']);
+
+  await terms.check();
+  await page.clock.runFor(500);
+  await expect(image).toBeVisible();
+  expect(previews).toEqual(['first@example.test', 'edited@example.test']);
+});
+
 test('Wi-Fi data stays out of drafts and live previews across mode changes', async ({ page }) => {
   const requests: { url: string; body: string }[] = [];
   page.on('request', (request) => {
