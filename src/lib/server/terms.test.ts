@@ -65,14 +65,42 @@ describe('terms privacy text', () => {
     expect(notice.match(/weekly digest/g)).toHaveLength(1);
   });
 
-  it('discloses Plausible when the integration is enabled', () => {
-    const sections = getTermsSections(
-      context({ plausibleEnabled: true, plausibleDomain: 'qr.example.com' }), 'qr.example.com'
-    );
+  it('distinguishes hosted website consent from the product terms and scan logs', () => {
+    for (const hostname of ['openqr.xyz', 'www.openqr.xyz']) {
+      const sections = getTermsSections(context({
+        plausibleEnabled: true, plausibleDomain: hostname, contactEmail: 'henrik@ogard.no'
+      }), hostname);
+      const website = sections.find(section => section.id === 'website-analytics')?.body.join(' ');
+      for (const detail of [
+        'Allow once', 'No thanks', 'Do Not Track', 'Global Privacy Control',
+        'Ogard Labs AS', 'analytics.ogard.cloud in Germany', 'IP address and browser details',
+        'daily visitors', 'approximate country', 'search, social, this site, other or direct/unknown',
+        'no cookies or browser storage', 'withdraw consent', 'henrik@ogard.no',
+        'previously counted visits automatically', 'Older records may include referring sites',
+        'event and session records within 90 days', 'not verified', 'Raw data and backups may remain longer',
+        'only totals we have verified are anonymous'
+      ]) {
+        expect(website).toContain(detail);
+      }
+      const basis = sections.find(section => section.heading.includes('Legal basis'))!.body;
+      expect(basis).toContainEqual(expect.stringMatching(/consent for optional website statistics .*6\(1\)\(a\)/));
+      expect(basis).not.toContainEqual(expect.stringMatching(/public page counts.*legitimate interests/));
+      expect(basis).toContainEqual(expect.stringMatching(/legitimate interests.*scan statistics/));
+    }
+  });
 
-    const dataCollection = sections.find((section) => section.heading.includes('What is collected'));
-
-    expect(dataCollection?.body.join('\n')).toContain('Plausible');
-    expect(dataCollection?.body.join('\n')).toContain('qr.example.com');
+  it('keeps self-hosted operator details separate and omits the choice for disabled or unmatched sites', () => {
+    const options = context({ plausibleEnabled: true, plausibleDomain: 'qr.example.com' });
+    const sections = getTermsSections(options, 'qr.example.com');
+    expect(sections.find(s => s.id === 'privacy')?.body.join(' ')).toContain('qr.example.com');
+    const website = sections.find(s => s.id === 'website-analytics')?.body.join(' ');
+    expect(website).toContain('Plausible');
+    expect(website).toContain('privacy@example.com');
+    expect(website).not.toMatch(/Ogard Labs|ogard\.cloud|Germany|90 days|previously counted visits/);
+    for (const settings of [{ plausibleEnabled: false }, { plausibleDomain: 'openqr.xyz' }, { plausibleDomain: '' }]) {
+      const inactive = getTermsSections({ ...options, ...settings }, 'qr.example.com');
+      expect(inactive.some(s => s.id === 'website-analytics')).toBe(false);
+      expect(inactive.flatMap(s => s.body).join(' ')).not.toMatch(/Plausible|optional website statistics/);
+    }
   });
 });

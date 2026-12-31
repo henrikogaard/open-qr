@@ -225,13 +225,28 @@ outages is preferable for your instance.
 
 ### Privacy And Processor Guidance
 
-Open-QR does not load a remote tracking script. If you enable Plausible,
-signed-out visits to `/` and `/terms` on the exact configured HTTPS hostname
-send a minimal pageview to the configured collector origin's `/api/event`.
-No query, fragment, referrer, QR contents or account data is included.
-DNT and GPC suppress requests. The collector still processes connection IP
-and browser User-Agent metadata. Document its hosting and retention in your
-privacy notice. Existing settings are preserved; no credential is required.
+Plausible is off by default. When enabled, signed-out visitors on the exact
+configured HTTPS hostname can open **Site stats** on `/` and `/terms`.
+Only **Allow once** sends a pageview. Opening, dismissing or declining the
+choice sends nothing. DNT, GPC and embedded pages suppress the choice.
+The counter stores no preference, uses no cookies and measures neither
+time nor scrolling. Accepting the QR terms is a separate action.
+
+After agreement, the browser reduces the referring address to a single
+`props.source_group` value (`search`, `social`, `same-site`, `other` or
+`direct-or-unknown`). The event contains only that category, the public
+site ID, the canonical public URL and the event name. No query, fragment,
+referring address or domain, QR contents or account data is sent. The
+request goes to the configured collector origin’s `/api/event`, omits
+credentials and refuses redirects. No remote tracking script is loaded.
+
+The collector processes the connection IP address and browser details
+to estimate daily visitors and approximate country. Counts represent only
+visits where people opted in. Before enabling, set `TERMS_CONTACT_EMAIL`
+for withdrawal requests and document your collector, hosting and retention
+in the website statistics section at `/terms#website-analytics`. Date the
+website notice when publishing it. The Germany hosting and unverified
+90-day deletion target apply only to the maintainer’s installation.
 
 If you enable external URL reputation providers, submitted destination URLs may
 leave your instance for abuse-prevention checks. Tell users which providers are
@@ -429,7 +444,7 @@ First-time defaults are inserted by `initDefaultSettings()` on startup.
 | `PHISHTANK_APP_KEY` | empty | Optional PhishTank application key. |
 | `ENABLE_SPAMHAUS_DBL` | `false` | Check hostnames against Spamhaus DBL using DNS lookups. |
 | `SPAMHAUS_DBL_ZONE` | `dbl.spamhaus.org` | Spamhaus DBL DNS zone. Change only if your Spamhaus plan requires a custom zone. |
-| `ENABLE_PLAUSIBLE` | `false` | Count signed-out visits to `/` and `/terms` only. Login, app, status, reports and QR routes are excluded. |
+| `ENABLE_PLAUSIBLE` | `false` | Offer a one-view choice on `/` and `/terms` only while signed out. Login, app, status, reports and QR routes are excluded. |
 | `PLAUSIBLE_DOMAIN` | empty | Exact HTTPS hostname eligible for public pageviews and the Plausible site ID. Other hosts fail closed. |
 | `PLAUSIBLE_SCRIPT_SRC` | `https://plausible.io/js/script.js` | Existing configuration retained: its HTTPS origin determines `/api/event`. No remote tracking script is loaded. |
 | `ENABLE_CUSTOM_SLUGS` | `false` | Allow user-supplied short codes. |
@@ -1300,7 +1315,7 @@ Open-QR is designed with privacy as a core principle:
 
 - **Pseudonymous scans** use derived identifiers to estimate unique visits. Time, country, device class and variant can reveal individual visits on low-volume codes.
 - **No third-party services by default**: No Google Analytics and no external trackers unless the operator enables an optional integration
-- **Optional Plausible**: Operators can enable signed-out home/terms pageviews. The local client sends only canonical public paths, without query, fragment, referrer or account/QR data. DNT and GPC suppress requests. The collector receives normal connection IP and User-Agent metadata. Document the collector and retention before activation. No remote script or persistent history listener is installed; signed-in and non-allowlisted routes never send events.
+- **Optional Plausible** counts one signed-out home or terms page view only after the visitor agrees. See [Privacy and processor guidance](#privacy-and-processor-guidance) for the data sent and operator setup.
 - **Static payloads** can include contact details and Wi-Fi passwords. The generator sends content to the server for live previews and saves created payloads. Wi-Fi details are excluded from previews and browser drafts. They are sent and saved when you generate the code. Reopening the generator removes Wi-Fi details from old drafts on that browser.
 - **Functional cookies** for login, code claims and password gates
 - **External recipients** can include email providers, webhook destinations, public page analytics and threat checks. Review the privacy section at `/terms#privacy` and settings for each installation before use.

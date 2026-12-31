@@ -208,11 +208,14 @@
           What happens when you create or scan a code?
         </h2>
         <p class="mt-4 text-fg-muted">
-          The server receives code contents for live previews and saves them when you create a code. This browser may keep a draft. Wi-Fi details skip drafts and previews and are sent only when you generate the code. Operators can enable Plausible
-          to count signed-out visits to this page and the terms page, without analytics
-          cookies. Login, dashboard and QR redirect pages are excluded. URL parameters,
-          QR contents and account data are not sent. The collector receives your IP address
-          and browser type; Do Not Track and Global Privacy Control are respected.
+          The server receives code contents for live previews and saves them when you create a code. This browser may keep a draft. Wi-Fi details skip drafts and previews and are sent only when you generate the code.
+        </p>
+        <p class="mt-4 text-fg-muted">
+          If the operator enables Plausible, signed-out visitors can choose “Site stats” and
+          “Allow once” to count a single view of this page or the terms page.
+          The counter sends the public page and a traffic source category only after you agree.
+          Plausible receives your IP address and browser details. It receives no QR contents,
+          account data or referring address. Do Not Track and Global Privacy Control turn counting off.
           <a href="/terms#privacy" class="underline">Read the privacy details</a>.
         </p>
         <p class="mt-4 text-fg-muted">

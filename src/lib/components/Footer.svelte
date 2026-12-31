@@ -45,7 +45,7 @@
             <li><a href="/terms" class="link">Terms of Use</a></li>
             <li>MIT License</li>
             <li><a href="/terms#privacy" class="link">Privacy notice</a></li>
-            <li>No cookies (except auth)</li>
+            <li>No cookies for site stats</li>
           </ul>
         </div>
       </div>
