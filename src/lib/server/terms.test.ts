@@ -102,6 +102,23 @@ describe('terms privacy text', () => {
     }
   });
 
+  it('limits hosted redirect counting to ordinary codes without personalisation', () => {
+    for (const hostname of ['openqr.xyz', 'www.openqr.xyz']) {
+      const sections = getTermsSections(context(), hostname);
+      const service = sections.find(s => s.heading === '2. The Service')!.body.join(' ');
+      expect(service).toContain('Do not assign a code or destination to one recipient');
+      expect(service).toContain('Both choices add one');
+      expect(service).toContain('Only visitors who agree contribute to detailed reports');
+      const scan = sections.find(s => s.id === 'scan-privacy')!.body.join(' ');
+      expect(scan).toContain('open the destination without sharing details');
+      expect(scan).toMatch(/Next to the code.*both choices count.*optional.*how to object/);
+      const basis = sections.find(s => s.heading.includes('Legal basis'))!.body;
+      expect(basis).toContainEqual(expect.stringMatching(/ordinary, non-personalised codes.*legitimate interests.*running total.*object without an account/));
+    }
+    const selfHosted = getTermsSections(context(), 'qr.example.com');
+    expect(selfHosted.flatMap(s => s.body).join(' ')).not.toContain('non-personalised');
+  });
+
   it('keeps self-hosted operator details separate and omits the choice for disabled or unmatched sites', () => {
     const options = context({ plausibleEnabled: true, plausibleDomain: 'qr.example.com' });
     const sections = getTermsSections(options, 'qr.example.com');

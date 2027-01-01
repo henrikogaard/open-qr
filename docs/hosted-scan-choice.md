@@ -59,6 +59,13 @@ existing scan rows are outside this hosted expiry rule.
 
 ## Before a hosted rollout
 
+Confirm with each creator that existing dynamic codes, including variants
+and any created by API or CSV, are ordinary, non-personalised links.
+Check how each code is shared and what appears beside it. A destination or
+code assigned to one recipient is outside scope even without a name in the
+URL. Counts alone cannot establish this. Hold the rollout if uncertain.
+Record the outcome without collecting recipient lists or changing any codes.
+
 1. Obtain explicit approval for the published terms and notice, effective
    date, creator prompt, migration, startup work, withdrawal and ongoing
    30-day deletion including legacy scans. Agree on how affected creators
@@ -105,14 +112,31 @@ authorization.
 
 ## Suggested creator notice for review
 
-**English**. Visitors can open your destination without sharing scan
-details. You keep a running total. Daily reports now cover only visitors who
-agree, for up to 30 days. Individual exports and scan webhooks end. Please
+**English**. Use ordinary, non-personalised links only. Never assign a
+dynamic code or destination to one recipient. Explain the choice beside the
+code. Visitors can open your link without sharing details. Both choices count.
+Daily reports cover only scans with consent for up to 30 days. Individual exports and scan webhooks end. Please
 review and accept the updated terms in the generator before creating another
 code. Sign in first if you use CSV imports or an API key. Existing links still work.
 
-**Norsk**. Den som skanner, kan åpne lenken uten å dele detaljer. Du beholder
-en samlet teller. Dagsrapportene viser bare skanninger med samtykke i inntil
-30 dager. Eksport av enkeltskanninger og varsling via webhook utgår.
+**Norsk**. Bruk bare vanlige lenker uten persontilpasning. Ikke tildel en
+dynamisk kode eller måladresse til én mottaker. Forklar valget ved koden.
+Lenken kan åpnes uten å dele detaljer. Begge valg teller.
+Dagsrapportene viser bare skanninger med samtykke i inntil 30 dager. Eksport av enkeltskanninger og varsling via webhook utgår.
 Les og godta de nye vilkårene i generatoren før du lager en ny kode. Logg inn
 først hvis du bruker CSV-import eller API-nøkkel. Eksisterende lenker virker fortsatt.
+
+## Beside a dynamic code
+
+Add the destination and explain how it uses data. Adapt this example to the
+language of the people who will see the code.
+
+**English**. Ogard Labs AS counts each opening of this OpenQR link,
+whichever option you choose.
+Scan details are optional each time. To object, contact henrik@ogard.no.
+[Scan privacy](https://openqr.xyz/terms#scan-privacy)
+
+**Norsk**. Ogard Labs AS teller hver åpning av denne OpenQR-lenken
+uansett hva du velger.
+Du velger selv om du vil dele detaljer hver gang. Du kan protestere ved å
+skrive til henrik@ogard.no. [Personvern ved skanning](https://openqr.xyz/terms#scan-privacy)
