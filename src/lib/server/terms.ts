@@ -113,14 +113,27 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       heading: '6. What is collected, and how long it is kept',
       body: [
         'Live previews send the selected content to the server to render the image. The generator skips live previews for Wi-Fi and sends network details only when you generate the code. Creating a code also saves its contents, including the destination or static data, settings and any owner or claim reference. A static code can contain contact details or a Wi-Fi password. Anyone with the image can read it. The short link can also display the contents. Keep secrets and sensitive personal information out of codes.',
-        'Scanning a static image directly does not call our redirect service. On a URL redirect, the scan log records time, an IP address hash keyed to the installation, a browser identifier hash, broad device type, country if provided by the proxy, and any selected variant. These values can link visits. They are not anonymous. Hosting systems can separately process IP addresses, URLs and browser details for delivery and security.',
-        'The owner can see totals, estimated unique visits and recent scan times with country and device type. The destination site receives a separate request from your browser, including your IP address, and applies its own privacy rules.',
+        ...(hosted ? [
+          'Reading a static QR image does not contact OpenQR. Opening a dynamic link sends a request to us, even without an account. We automatically log the code, time, selected destination variant, broad device type and country if available when redirecting you. Automated requests can also appear in the log.',
+          'We store a keyed hash of the IP address and a hash of the browser’s user-agent string. These can link visits across codes and over time. They are personal data. We count different IP hashes to estimate unique visits. One person can use several addresses and several people can share one. Our hosts also process connection details to deliver and secure the service.',
+          'Code owners can see totals, recent scan times, countries and device types. They can download individual scans as a CSV with the short code, time, country and device class, including automated requests. Neither hash appears in this export. A time or a code shared with very few people can identify a visitor.',
+          'Your browser contacts the destination separately. That site receives your IP address and applies its own privacy rules. The creator’s acceptance does not give consent for visitors. Website statistics are separate from scan reports.'
+        ] : [
+          'Scanning a static image directly does not call our redirect service. On a URL redirect, the scan log records time, an IP address hash keyed to the installation, a browser identifier hash, broad device type, country if provided by the proxy, and any selected variant. These values can link visits. They are not anonymous. Hosting systems can separately process IP addresses, URLs and browser details for delivery and security.',
+          'The owner can see totals, estimated unique visits and recent scan times with country and device type. The destination site receives a separate request from your browser, including your IP address, and applies its own privacy rules.',
+        ]),
         'For accounts we store email, terms acceptance, preferences, hashes of login codes, session identifiers and API keys, and up to 250 characters of browser information per session. Configured webhooks include a delivery address, signing secret and delivery status.',
         'Scan records stay with the code until deletion. Expiry stops redirects but does not delete the records. Deleting a code removes its scan log from the active database. Copies already printed, downloaded or sent to other systems can remain. Login sessions expire after 30 days and single-use login codes after 10 minutes. The cleanup job removes expired sessions and used or expired login codes.',
         ctx.staleAccountDays > 0
           ? `The cleanup job also removes non-admin accounts created more than ${ctx.staleAccountDays} days ago if they have no QR codes, API keys, sessions or pending login codes.`
           : 'Automatic cleanup of empty accounts is disabled on this instance.',
-        'When a code owner enables a scan webhook, their endpoint receives the short code, destination URL, variant (if any), time, country (when available) and device class for a human scan.',
+        ...(hosted ? [
+          'Changing the reporting period does not delete records. Scan records have no automatic time limit. We retain codes, including guest codes, until deleted. Losing the claim cookie does not remove a code. Contact us for help with removal. We keep account details until the account is deleted.',
+          'A code owner can set up a webhook to send each scan classified as human to a server they choose. It receives the short code, full destination URL, variant label if available, time, country if available and device class. A destination can contain identifying information. The owner controls any copies they keep or forward.',
+          'If someone includes your details in a code, we receive them from that creator. A person who reports abuse can also provide information about you. If you publish a code, you can explain tracking and sharing before people follow it by placing a short notice, your contact details and a link to this page beside it.'
+        ] : [
+          'When a code owner enables a scan webhook, their endpoint receives the short code, destination URL, variant (if any), time, country (when available) and device class for a human scan.'
+        ]),
         'An abuse report includes the destination, reason, description and optional email. Reports can outlast a code. Retention depends on investigation, repeat abuse and any legal claims. Technical logs may be needed to diagnose failures or investigate incidents. Neither has a fixed deletion period in the app.',
         ctx.mailProvider === 'console'
           ? 'Login codes are written to the operator’s console for delivery when email is not configured.'
@@ -128,6 +141,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
         'If you opt into an available weekly digest, the email service also handles scan counts, short codes and top destination URLs. You can turn digests off.',
         ...(ctx.threatChecks ? ['External threat checks may send the full destination URL to Google Web Risk, URLhaus or PhishTank, depending on configuration. Spamhaus domain checks can share the hostname through DNS.'] : []),
         ...(hosted ? [
+          'To display text, our pages ask your browser to load fonts from rsms.me and Google Fonts (fonts.googleapis.com and fonts.gstatic.com). These services can receive your IP address, browser details and the site address, including before any choice about website statistics. They may process requests outside the EEA.',
           'For the public terms page at openqr.xyz/terms, the host may total responses, bytes and response times by status to spot errors and measure use. Bots and reloads can count. These totals contain no IP addresses, full URLs or visitor IDs and need no extra browser request. This is separate from optional visits and QR scans.'
         ] : []),
         pageCounts
@@ -187,12 +201,28 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       heading: '9. Legal basis (EU / UK users)',
       body: [
         'We process account and code details to provide requested features under the contract with the creator, including sign-in, code delivery, integrations and optional digests (Article 6(1)(b)).',
-        'We have legitimate interests in routing visits, understanding use and providing code owners with scan statistics (Article 6(1)(f)). We use derived identifiers and coarse categories in the scan log. You may object even without an account. The short code and approximate scan time help us investigate.',
+        ...(hosted ? [
+          'We rely on legitimate interests to route visitors to the selected destination and provide scan statistics (Article 6(1)(f)). Code owners use reports, exports and optional webhook deliveries to measure use and compare destinations. A creator’s contract is not a contract with the person following the link.'
+        ] : [
+          'We have legitimate interests in routing visits, understanding use and providing code owners with scan statistics (Article 6(1)(f)). We use derived identifiers and coarse categories in the scan log. You may object even without an account. The short code and approximate scan time help us investigate.',
+        ]),
         'We also rely on legitimate interests in preventing abuse and protecting visitors when reviewing reports, applying blocklists and checking links (Article 6(1)(f)).',
-        ...(hosted ? ['We have a legitimate interest in operating the public terms page (Article 6(1)(f)). You can object to the processing for response totals.'] : []),
+        ...(hosted ? [
+          'We rely on our legitimate interests in answering support requests and resolving complaints (Article 6(1)(f)). Google Workspace handles your email address, message and any files you send for support. This may involve processing in the US. We keep these while answering you or dealing with a related claim. If a specific law requires us to keep or disclose data, Article 6(1)(c) applies.',
+          'We need your email to send a sign-in code. Without it you cannot sign in. Creating a QR code requires its contents. You do not need an account to follow a link or contact us. We make no automated decisions that have legal or similarly significant effects on you.',
+          'Our legitimate interests include delivering readable pages and keeping the service available (Article 6(1)(f)). You can object to the processing for response totals.'
+        ] : []),
         ...(pageCounts ? ['We rely on your consent for optional website statistics (Article 6(1)(a)).'] : [])
       ]
     },
+    ...(hosted ? [{
+      id: 'object',
+      heading: 'Your right to object, including to scan reporting',
+      body: [
+        `When we rely on legitimate interests, you can object at any time for reasons related to your situation. Email us ${contact}. You do not need an account. For a scan, the short code and approximate time can help us find a record. Please do not send passwords or private link contents.`,
+        'We will stop the processing you object to unless we demonstrate compelling legitimate grounds that override your interests, rights and freedoms, or need it for legal claims. You can ask us to restrict processing while we check. We may need enough information to distinguish your visit from someone else’s.'
+      ]
+    }] : []),
     {
       heading: '10. Operator rights and changes',
       body: [
