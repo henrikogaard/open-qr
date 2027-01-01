@@ -1,6 +1,7 @@
 <script>
   import { theme } from '$lib/stores/theme';
   import { onMount } from 'svelte';
+  import PageCount from './PageCount.svelte';
 
   /** @type {{ id: number; email: string; isAdmin: boolean } | null} */
   export let user = null;
@@ -45,6 +46,7 @@
         <span class="hidden md:inline-block text-xs text-fg-dim font-mono px-2">{user.email}</span>
         <button on:click={logout} class="btn-ghost btn-sm">Log out</button>
       {:else}
+        <PageCount />
         <a href="/login" class="btn-ghost btn-sm">Log in</a>
       {/if}
 

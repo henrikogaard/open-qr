@@ -1,5 +1,6 @@
 import { getBooleanSetting, getNumberSetting, getSetting } from './settings';
 import { pickProvider } from './mail';
+import { isHostedOpenQR } from '$lib/public-analytics';
 
 export interface TermsContext {
   version: string;
@@ -36,12 +37,8 @@ export interface TermsSection {
   body: string[];
 }
 
-function isHosted(hostname: string): boolean {
-  return hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz';
-}
-
 export function termsOperator(ctx: TermsContext, hostname: string): string {
-  return isHosted(hostname)
+  return isHostedOpenQR(hostname)
     ? 'Ogard Labs AS (Norwegian organisation number 938 990 948)'
     : ctx.operator;
 }
@@ -56,7 +53,8 @@ export function termsOperator(ctx: TermsContext, hostname: string): string {
  * their own jurisdiction before going live with significant traffic.
  */
 export function getTermsSections(ctx: TermsContext, hostname: string): TermsSection[] {
-  const hosted = isHosted(hostname);
+  const hosted = isHostedOpenQR(hostname);
+  const pageCounts = ctx.plausibleEnabled && ctx.plausibleDomain === hostname && !!hostname;
   const mailService = ctx.mailProvider === 'resend' && !hosted ? 'Resend' : 'The configured email provider';
   const who = termsOperator(ctx, hostname) || 'the operator of this instance';
   const contact = ctx.contactEmail
@@ -129,8 +127,8 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
           : `${mailService} receives the recipient address and login-code email for delivery.`,
         'If you opt into an available weekly digest, the email service also handles scan counts, short codes and top destination URLs. You can turn digests off.',
         ...(ctx.threatChecks ? ['External threat checks may send the full destination URL to Google Web Risk, URLhaus or PhishTank, depending on configuration. Spamhaus domain checks can share the hostname through DNS.'] : []),
-        ctx.plausibleEnabled && ctx.plausibleDomain
-          ? `This instance uses Plausible Analytics for ${ctx.plausibleDomain} to count signed-out visits to the home and terms pages only. Login, dashboard, QR redirects, reports and signed-in visits are excluded. No analytics cookies or third-party tracking script are used. Requests contain only the public page path, with no query parameters, fragments, referrer, QR contents or account data. The receiving service processes the connection IP address and browser User-Agent. Do Not Track and Global Privacy Control are respected. Contact the operator for analytics retention details.`
+        pageCounts
+          ? `You can choose whether Plausible counts this view of ${ctx.plausibleDomain}. See “Optional website statistics” below. This choice is separate from accepting the terms or generating a QR code.`
           : 'There are no third-party trackers, pixels, analytics SDKs, or advertising integrations. The Service does not profile users or make automated decisions that produce legal effects about you (GDPR Article 22).',
         `The data controller for this instance is ${who}${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}. Contact the operator for questions about how your data is handled.`,
         ...(hosted ? [
@@ -141,6 +139,23 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
         ] : [])
       ]
     },
+    ...(pageCounts ? [{
+      id: 'website-analytics',
+      heading: 'Optional website statistics',
+      body: [
+        'You can use OpenQR without taking part. Only signed-out visitors to the home and terms pages can choose “Site stats” and then “Allow once”. This gives consent for this page view only. Ignoring the choice, closing it or choosing “No thanks” sends no count. Do Not Track and Global Privacy Control turn the choice off.',
+        hosted
+          ? 'Ogard Labs AS runs Plausible at analytics.ogard.cloud in Germany. We use the IP address and browser details to estimate daily visitors and their approximate country. The figures only cover visits where people agreed to be counted.'
+          : 'The operator uses Plausible to estimate daily visitors and their approximate country from the IP address and browser details. Only visits where people agreed are counted. Ask the operator where the service runs and how long it keeps records.',
+        'Only after you agree, the counter checks the referring address in your browser. It sends the public page address and one category (search, social, this site, other or direct/unknown). It leaves out the referring address and domain, query parameters, fragments, form values, QR contents and account details. Login, dashboard, report and QR redirect pages are excluded.',
+        'The counter uses no cookies or browser storage. It does not remember choices or measure scrolling or time on the page.',
+        `To withdraw consent for any remaining processing, contact the operator ${contact}. This does not undo processing that already took place.`,
+        ...(hosted ? [
+          'This site previously counted visits automatically. Older records may include referring sites.',
+          'We aim to delete event and session records within 90 days. We have not verified deletion on that schedule. Raw data and backups may remain longer. After 90 days we plan to keep only totals we have verified are anonymous.'
+        ] : [])
+      ]
+    }] : []),
     {
       heading: '7. Cookies and local storage',
       body: [
@@ -168,7 +183,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
         'We process account and code details to provide requested features under the contract with the creator, including sign-in, code delivery, integrations and optional digests (Article 6(1)(b)).',
         'We have legitimate interests in routing visits, understanding use and providing code owners with scan statistics (Article 6(1)(f)). We use derived identifiers and coarse categories in the scan log. You may object even without an account. The short code and approximate scan time help us investigate.',
         'We also rely on legitimate interests in preventing abuse and protecting visitors when reviewing reports, applying blocklists and checking links (Article 6(1)(f)).',
-        ...(ctx.plausibleEnabled && ctx.plausibleDomain ? ['We use public page counts to understand demand for the service (legitimate interests, Article 6(1)(f)).'] : [])
+        ...(pageCounts ? ['We rely on your consent for optional website statistics (Article 6(1)(a)).'] : [])
       ]
     },
     {

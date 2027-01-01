@@ -29,7 +29,7 @@
 
   <article class="space-y-10 text-sm leading-relaxed text-fg-muted">
     {#each t.sections as section}
-      <section id={section.id}>
+      <section id={section.id} class:scroll-mt-20={section.id === 'website-analytics'}>
         <h2 class="mb-3 text-lg font-semibold text-fg">{section.heading}</h2>
         {#if section.id === 'privacy'}
           <p class="mb-3">Privacy notice last updated <time datetime="2026-12-28">28 December 2026</time></p>
