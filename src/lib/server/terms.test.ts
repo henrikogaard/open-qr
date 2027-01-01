@@ -71,6 +71,10 @@ describe('terms privacy text', () => {
         plausibleEnabled: true, plausibleDomain: hostname, contactEmail: 'henrik@ogard.no'
       }), hostname);
       const website = sections.find(section => section.id === 'website-analytics')?.body.join(' ');
+      expect(website).toContain(`The choice is available on ${hostname} only.`);
+      expect(website).toContain('Since 1 January 2027');
+      expect(website).toContain('If “Site stats” is missing, this page sends no count.');
+      expect(sections.flatMap(s => s.body).join(' ')).not.toContain('counts this view');
       for (const detail of [
         'Allow once', 'No thanks', 'Do Not Track', 'Global Privacy Control',
         'Ogard Labs AS', 'analytics.ogard.cloud in Germany', 'IP address and browser details',
@@ -96,7 +100,7 @@ describe('terms privacy text', () => {
     const website = sections.find(s => s.id === 'website-analytics')?.body.join(' ');
     expect(website).toContain('Plausible');
     expect(website).toContain('privacy@example.com');
-    expect(website).not.toMatch(/Ogard Labs|ogard\.cloud|Germany|90 days|previously counted visits/);
+    expect(website).not.toMatch(/Ogard Labs|ogard\.cloud|Germany|90 days|previously counted visits|1 January 2027/);
     for (const settings of [{ plausibleEnabled: false }, { plausibleDomain: 'openqr.xyz' }, { plausibleDomain: '' }]) {
       const inactive = getTermsSections({ ...options, ...settings }, 'qr.example.com');
       expect(inactive.some(s => s.id === 'website-analytics')).toBe(false);
