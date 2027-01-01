@@ -138,7 +138,9 @@
       {/if}
     </div>
 
-    <QRGenerator user={data?.user} termsVersion={data?.termsVersion ?? ''} featureFlags={data?.featureFlags || {}} defaults={data?.defaults || { template: 'default', errorCorrection: 'M' }} />
+    {#key [data?.user?.id, data?.termsVersion].join('|')}
+      <QRGenerator hosted={data?.hostedScans} user={data?.user} termsVersion={data?.termsVersion ?? ''} featureFlags={data?.featureFlags || {}} defaults={data?.defaults || { template: 'default', errorCorrection: 'M' }} />
+    {/key}
   </div>
 </section>
 

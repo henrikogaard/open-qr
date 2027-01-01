@@ -758,6 +758,22 @@ curl -X POST https://your-host/api/v1/qr \
   -d '{"targetUrl": "https://example.com", "style": {"template": "rounded"}}'
 ```
 
+### Creating codes on openqr.xyz
+
+Before using an API key or a session to create codes, sign in and accept
+the current [terms](https://openqr.xyz/terms) in the generator. A key cannot
+accept on the owner's behalf. This applies to single codes and CSV imports.
+If guest creation is enabled, a guest who has reviewed and accepted the terms
+must send `X-OpenQR-Accept-Terms` with the exact accepted version on each
+creation request. Omit that header for signed-in users and API keys.
+
+HTTP 409 with `TERMS_REQUIRED` means the creator must review the terms.
+Never accept automatically on retry. If the version changes during an import,
+check the per-row results before resubmitting any failed rows. Static previews encode usable
+content, so they also require acceptance when the content is new. Existing
+links, stored images, account access and dynamic placeholders remain available. Independent installations keep
+their own rules.
+
 ### Sessions
 
 `GET /api/v1/auth/sessions` — list the account's active sessions (device

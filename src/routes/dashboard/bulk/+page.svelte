@@ -64,33 +64,41 @@ https://example.org,rounded,#1a73e8
     </a>
   </header>
 
-  <div class="card mb-6 space-y-2 text-sm">
-    <p class="eyebrow">Supported columns</p>
-    <p class="font-mono text-xs text-fg-muted leading-relaxed">
-      targetUrl, template, foregroundColor, backgroundColor, borderSize, borderStyle,
-      centerType, centerText, centerTextColor, errorCorrection, expiresAt, password
-    </p>
-  </div>
-
-  <form on:submit|preventDefault={submit} class="card space-y-5">
-    <div>
-      <label for="csv-file" class="field-label">Upload .csv file</label>
-      <input id="csv-file" type="file" accept=".csv,text/csv" bind:this={file} on:change={onFile} class="input" />
+  {#if data.needsTerms}
+    <section class="card space-y-3">
+      <h2 class="text-xl font-semibold text-fg">Review the terms before importing</h2>
+      <p class="text-sm text-fg-muted">Accept the current terms in the generator, then return here to upload your CSV. Your existing links still work.</p>
+      <a class="btn-primary" href="/#terms-accept" data-sveltekit-reload>Review terms</a>
+    </section>
+  {:else}
+    <div class="card mb-6 space-y-2 text-sm">
+      <p class="eyebrow">Supported columns</p>
+      <p class="font-mono text-xs text-fg-muted leading-relaxed">
+        targetUrl, template, foregroundColor, backgroundColor, borderSize, borderStyle,
+        centerType, centerText, centerTextColor, errorCorrection, expiresAt, password
+      </p>
     </div>
 
-    <div>
-      <label for="csv-text" class="field-label">…or paste CSV directly</label>
-      <textarea id="csv-text" bind:value={csvText} rows="10" class="textarea font-mono text-xs"></textarea>
-    </div>
+    <form on:submit|preventDefault={submit} class="card space-y-5">
+      <div>
+        <label for="csv-file" class="field-label">Upload .csv file</label>
+        <input id="csv-file" type="file" accept=".csv,text/csv" bind:this={file} on:change={onFile} class="input" />
+      </div>
 
-    {#if errorMessage}
-      <div class="alert alert-danger" role="alert"><span>{errorMessage}</span></div>
-    {/if}
+      <div>
+        <label for="csv-text" class="field-label">…or paste CSV directly</label>
+        <textarea id="csv-text" bind:value={csvText} rows="10" class="textarea font-mono text-xs"></textarea>
+      </div>
 
-    <button type="submit" disabled={busy || !csvText.trim()} class="btn-primary btn-lg w-full">
-      {busy ? 'Importing…' : 'Import'}
-    </button>
-  </form>
+      {#if errorMessage}
+        <div class="alert alert-danger" role="alert"><span>{errorMessage}</span></div>
+      {/if}
+
+      <button type="submit" disabled={busy || !csvText.trim()} class="btn-primary btn-lg w-full">
+        {busy ? 'Importing…' : 'Import'}
+      </button>
+    </form>
+  {/if}
 
   {#if result}
     <section class="mt-8">

@@ -13,7 +13,8 @@ uses [semver](https://semver.org/spec/v2.0.0.html).
   and expire details after 30 days. Hosted scan webhooks are disabled.
 - The generator shows the creator terms revision separately from the scan
   choice and the website statistics choice. A stale signed-in acceptance
-  cannot be recorded for a newer hosted revision.
+  cannot be recorded for a newer hosted revision. New codes, including CSV
+  and API requests, require current terms. Existing links keep working.
 - [Migration 010 and rollout precautions](docs/hosted-scan-choice.md)
   explain the hosted cleanup and the separate policy for self-hosting.
 

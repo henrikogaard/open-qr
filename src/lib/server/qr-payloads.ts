@@ -266,7 +266,7 @@ function decodeWifi(payload: string): Record<string, unknown> | null {
 }
 
 function unescapeVcard(s: string): string {
-  return s.replace(/\\n/gi, '\n').replace(/\\(.)/g, '$1');
+  return s.replace(/\\(.)/g, (_, c) => c === 'n' || c === 'N' ? '\n' : c);
 }
 
 function decodeVcard(payload: string): Record<string, unknown> | null {
@@ -283,7 +283,9 @@ function decodeVcard(payload: string): Record<string, unknown> | null {
   let lastName = unescapeVcard(map.get('FN') || '');
   const n = map.get('N');
   if (typeof n === 'string') {
-    const parts = n.split(';').map(unescapeVcard);
+    // Match escaped characters before splitting the structured name.
+    const parts = (n.match(/(?:\\.|[^;\\])*(?:;|$)/g) ?? [])
+      .map(part => unescapeVcard(part.replace(/;$/, '')));
     lastName = parts[0] || '';
     firstName = parts[1] || '';
   } else {
@@ -301,7 +303,8 @@ function decodeVcard(payload: string): Record<string, unknown> | null {
     phone: unescapeVcard(map.get('TEL;TYPE=CELL') || map.get('TEL') || ''),
     email: unescapeVcard(map.get('EMAIL;TYPE=INTERNET') || map.get('EMAIL') || ''),
     url: unescapeVcard(map.get('URL') || ''),
-    address: unescapeVcard(map.get('ADR;TYPE=WORK') || '').replace(/^;;/, ''),
+    // The encoder places the address between two and four empty fields.
+    address: unescapeVcard((map.get('ADR;TYPE=WORK') || '').replace(/^;;/, '').replace(/;;;;$/, '')),
     note: unescapeVcard(map.get('NOTE') || '')
   };
 }

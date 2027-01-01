@@ -70,7 +70,7 @@ describe('hosted URL scans', () => {
   it('keeps a creator acceptance specific to the displayed version and independent of scan consent', async () => {
     const accept = (version: string) => {
       const e = event('/api/v1/auth/accept-terms');
-      e.request = new Request(e.url, { method: 'POST', body: JSON.stringify({ version }) });
+      e.request = new Request(e.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, userId: user.id }) });
       return acceptTerms(e);
     };
     const stored = () => db.prepare('SELECT terms_accepted_version FROM users WHERE id = ?').pluck().get(user.id);
@@ -78,7 +78,7 @@ describe('hosted URL scans', () => {
     const proposed = HOSTED_CREATOR_TERMS;
     setSetting('TERMS_VERSION', current);
     try {
-      db.prepare('UPDATE users SET terms_accepted_version = ? WHERE id = ?').run(current, user.id);
+      db.prepare('UPDATE users SET terms_accepted_at = CURRENT_TIMESTAMP, terms_accepted_version = ? WHERE id = ?').run(current, user.id);
       expect(proposed).not.toBe(current);
       for (const origin of [base, 'https://www.openqr.xyz']) {
         const layout = await generatorLayout(event('/', undefined, origin)) as any;

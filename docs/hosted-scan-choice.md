@@ -12,10 +12,15 @@ the notice, authorize deletion or establish that the service is running it.
   earlier Plausible change. A hosted installation still configured for
   `2026-05-26` will present the new version as soon as this build goes live.
   The old account record stays unchanged until the user accepts. Guests can
-  remember their choice in this browser. The generator requires the current
-  version on a fresh visit. Direct API and bulk workflows do not provide this
-  acceptance record. Confirm separate terms for those users before enabling
-  such use. Never infer acceptance from creating a code or opening a link.
+  remember their choice in this browser. Both creation endpoints require
+  the current version, including static codes and CSV imports. API keys use
+  the owner's version and timestamp. Only the signed-in creator may record
+  acceptance for the account and version shown. Guests explicitly declare
+  the accepted version on each creation request. No guest account is created.
+  New static content includes usable previews and replacement payloads.
+  Existing links, scans, stored images and account access remain available.
+  Test an old session and both API key formats before release. Verify that
+  a revised version stops an in-progress import without hiding earlier rows.
 * Each dynamic visit offers **Open without details** and **Allow details once**.
   A ten-minute single-use ticket binds the displayed choice to the current
   code, owner, variant and destination. A change or restart can require a new
@@ -103,9 +108,11 @@ authorization.
 **English**. Visitors can open your destination without sharing scan
 details. You keep a running total. Daily reports now cover only visitors who
 agree, for up to 30 days. Individual exports and scan webhooks end. Please
-review the updated terms in the generator before creating another code.
+review and accept the updated terms in the generator before creating another
+code. Sign in first if you use CSV imports or an API key. Existing links still work.
 
 **Norsk**. Den som skanner, kan åpne lenken uten å dele detaljer. Du beholder
 en samlet teller. Dagsrapportene viser bare skanninger med samtykke i inntil
 30 dager. Eksport av enkeltskanninger og varsling via webhook utgår.
-Les de oppdaterte vilkårene i generatoren før du lager en ny kode.
+Les og godta de nye vilkårene i generatoren før du lager en ny kode. Logg inn
+først hvis du bruker CSV-import eller API-nøkkel. Eksisterende lenker virker fortsatt.

@@ -137,7 +137,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           isStatic
-            ? { kind: staticKind, payload: payload[staticKind], style: buildStyle() }
+            ? { shortCode: data.qr.short_code, kind: staticKind, payload: payload[staticKind], style: buildStyle() }
             : { targetUrl, style: buildStyle() }
         ),
         signal: inflight.signal

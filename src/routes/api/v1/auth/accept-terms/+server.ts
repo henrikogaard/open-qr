@@ -1,3 +1,4 @@
+import { extractApiKey } from '$lib/server/api-keys';
 import { creatorTermsVersion, hostedScans } from '$lib/server/scan-policy';
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
@@ -14,10 +15,14 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
     throw error(401, 'Authentication required');
   }
   const hosted = hostedScans(url?.hostname);
-  const displayed = hosted ? (await request.json().catch(() => null))?.version : null;
+  if (hosted && extractApiKey(request.headers)) {
+    throw error(403, 'Sign in to review and accept the terms');
+  }
+  const jsonBody = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === 'application/json';
+  const displayed = hosted && jsonBody ? await request.json().catch(() => null) : null;
   const version = creatorTermsVersion(url?.hostname);
   // Never upgrade an acceptance from an old tab to an unseen revision.
-  if (hosted && (!version || displayed !== version)) {
+  if (hosted && (!version || displayed?.version !== version || displayed.userId !== locals.user.id)) {
     throw error(409, 'Reload to review the current terms');
   }
   db.prepare(

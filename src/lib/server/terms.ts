@@ -226,7 +226,11 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       body: [
         'The operator may restrict codes or accounts while investigating abuse and may remove them if they violate these Terms or an authority requires removal.',
         'Where legally required the operator may disclose information to authorities. Contact the operator if you believe a restriction was applied in error.',
-        ...(hosted ? ['When you accept in the generator while signed in, we record the displayed version and time against your account. For guests, the generator remembers the version in this browser if storage is available. Opening a QR link or volunteering a scan does not accept creator terms.'] : []),
+        ...(hosted ? [
+          'You must accept the current terms before creating any new code, including by CSV import or API. This includes usable static previews and changes to the encoded content of static codes. Existing links, images, scans and account access remain available.',
+          'Sign in and accept in the generator for your account and its API keys. We record the displayed version and time. An API key cannot accept for you.',
+          'For guests, the generator remembers the accepted version in this browser if storage is available. Guest requests must include that version each time. Opening a QR link or volunteering a scan does not accept creator terms.'
+        ] : []),
         'For material changes, the operator updates the acceptance version. The generator asks you to accept the new version before creating a new code. You may stop using the service and contact the operator about deletion.'
       ]
     },

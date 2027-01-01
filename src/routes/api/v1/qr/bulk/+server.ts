@@ -1,5 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { requireCreatorTerms } from '$lib/server/creator-terms';
 import { createQRCode } from '$lib/server/qr';
 import { getBooleanSetting } from '$lib/server/settings';
 import { buildShortUrl } from '$lib/server/urls';
@@ -33,7 +34,10 @@ export const POST: RequestHandler = async ({ request, locals, url, cookies, plat
     throw error(401, 'Authentication required');
   }
 
+  const checkTerms = () => requireCreatorTerms(request, locals.user?.id, url.hostname);
+  checkTerms();
   const body = await request.text();
+  checkTerms();
   if (!body.trim()) {
     throw error(400, 'Empty body');
   }
@@ -102,7 +106,9 @@ export const POST: RequestHandler = async ({ request, locals, url, cookies, plat
     const campaignId = campaignIdRaw ? Number(campaignIdRaw) : undefined;
 
     try {
+      checkTerms();
       await assertSafeTargetUrl(targetUrl);
+      checkTerms();
       if (campaignId && (!locals.user || !getCampaign(campaignId, locals.user.id))) {
         throw new Error('Campaign not found');
       }
@@ -123,6 +129,13 @@ export const POST: RequestHandler = async ({ request, locals, url, cookies, plat
         shortUrl: buildShortUrl(shortCode, url.origin)
       });
     } catch (err: any) {
+      if (err?.body?.code === 'TERMS_REQUIRED') {
+        // Preserve earlier successes, but do not resolve any more destinations.
+        for (let j = i; j < rows.length; j++) {
+          results.push({ row: j + 1, success: false, error: err.body.message });
+        }
+        break;
+      }
       results.push({
         row: i + 1,
         success: false,
