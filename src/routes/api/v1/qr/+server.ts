@@ -1,6 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { createQRCode, listQRCodes, generateQRImage, generateQRSVG, sanitizeQrCode } from '$lib/server/qr';
+import { requireCreatorTerms } from '$lib/server/creator-terms';
+import { createQRCode, getQRCode, listQRCodes, generateQRImage, generateQRSVG, sanitizeQrCode } from '$lib/server/qr';
 import { buildStaticPayload, isStaticKind } from '$lib/server/qr-payloads';
 import { getBooleanSetting } from '$lib/server/settings';
 import { buildShortUrl } from '$lib/server/urls';
@@ -26,6 +27,9 @@ export const POST: RequestHandler = async ({ request, locals, url, cookies, plat
   if (!preview && !locals.user && !allowAnonymous) {
     throw error(401, 'Authentication required');
   }
+
+  const checkTerms = () => requireCreatorTerms(request, locals.user?.id, url.hostname);
+  if (!preview) checkTerms();
 
   let body: {
     targetUrl?: string;
@@ -62,6 +66,11 @@ export const POST: RequestHandler = async ({ request, locals, url, cookies, plat
   try {
     if (preview) {
       if (staticKind) {
+        // A static preview is already a usable code. The editor may re-render
+        // unchanged content for the owner without accepting new terms.
+        const stored = locals.user && typeof shortCode === 'string' ? getQRCode(shortCode) : null;
+        if (!stored || stored.user_id !== locals.user?.id || stored.kind !== staticKind ||
+            stored.target_url !== encodedPayload) checkTerms();
         const dataUrl = await generateQRImage(encodedPayload, style, { raw: true });
         const svg = await generateQRSVG(encodedPayload, style, { raw: true });
         return json({ success: true, data: { dataUrl, svg, kind: staticKind } });
@@ -83,6 +92,7 @@ export const POST: RequestHandler = async ({ request, locals, url, cookies, plat
     }
 
     if (staticKind) {
+      checkTerms();
       // Anonymous creates are claimable: reuse (or mint) the browser's claim
       // token so a later login can adopt these rows.
       let claimToken: string | null = null;
@@ -120,6 +130,7 @@ export const POST: RequestHandler = async ({ request, locals, url, cookies, plat
     }
 
     await assertSafeTargetUrl(targetUrl!);
+    checkTerms();
     // Anonymous creates are claimable: reuse (or mint) the browser's claim
     // token so a later login can adopt these rows.
     let claimToken: string | null = null;

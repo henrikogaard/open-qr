@@ -52,12 +52,12 @@ describe('terms privacy text', () => {
     expect(notice({})).not.toContain('External threat checks');
   });
 
-  it('covers static content, claim cookies, and individual scan details without promising anonymous logs', () => {
+  it('covers static content, claim cookies, and optional scan details without promising anonymous logs', () => {
     const notice = getTermsSections(context({ threatChecks: true }), 'openqr.xyz')
       .flatMap(section => section.body).join(' ');
     for (const detail of ['Drafts exclude Wi-Fi network details and redirect passwords',
       'sends network details only when you generate the code', 'Older drafts may contain Wi-Fi passwords',
-      'openqr_claims', '90 days', 'recent scan times',
+      'openqr_claims', '90 days', 'withdrawal receipt',
       'Expiry stops redirects', 'PhishTank', 'within 30 days of copying', 'Datatilsynet']) {
       expect(notice).toContain(detail);
     }
@@ -91,8 +91,32 @@ describe('terms privacy text', () => {
       expect(sections.flatMap(s => s.body).join(' ')).toContain('no extra browser request');
       expect(basis).toContainEqual(expect.stringMatching(/You can object.*response totals/));
       expect(basis).not.toContainEqual(expect.stringMatching(/public page counts.*legitimate interests/));
-      expect(basis).toContainEqual(expect.stringMatching(/legitimate interests.*scan statistics/));
+      expect(basis).toContainEqual(expect.stringMatching(/consent for optional scan details/));
+      expect(basis).toContainEqual(expect.stringMatching(/legitimate interests.*simple running total/));
+      const scan = sections.find(s => s.id === 'scan-privacy')!.body.join(' ');
+      expect(scan).toMatch(/30 days from the original scan/);
+      expect(scan).toMatch(/one code and UTC day/);
+      expect(scan).toContain('do not offer individual scan feeds or send scan webhooks');
+      expect(scan).toContain('Withdraw at any time without signing in');
+      expect(sections.flatMap(s => s.body).join(' ')).not.toMatch(/When a code owner enables a scan webhook|recent scan times/);
     }
+  });
+
+  it('limits hosted redirect counting to ordinary codes without personalisation', () => {
+    for (const hostname of ['openqr.xyz', 'www.openqr.xyz']) {
+      const sections = getTermsSections(context(), hostname);
+      const service = sections.find(s => s.heading === '2. The Service')!.body.join(' ');
+      expect(service).toContain('Do not assign a code or destination to one recipient');
+      expect(service).toContain('Both choices add one');
+      expect(service).toContain('Only visitors who agree contribute to detailed reports');
+      const scan = sections.find(s => s.id === 'scan-privacy')!.body.join(' ');
+      expect(scan).toContain('open the destination without sharing details');
+      expect(scan).toMatch(/Next to the code.*both choices count.*optional.*how to object/);
+      const basis = sections.find(s => s.heading.includes('Legal basis'))!.body;
+      expect(basis).toContainEqual(expect.stringMatching(/ordinary, non-personalised codes.*legitimate interests.*running total.*object without an account/));
+    }
+    const selfHosted = getTermsSections(context(), 'qr.example.com');
+    expect(selfHosted.flatMap(s => s.body).join(' ')).not.toContain('non-personalised');
   });
 
   it('keeps self-hosted operator details separate and omits the choice for disabled or unmatched sites', () => {

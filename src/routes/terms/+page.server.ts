@@ -2,7 +2,7 @@ import type { PageServerLoad } from './$types';
 import { getTermsContext, getTermsSections, termsOperator } from '$lib/server/terms';
 
 export const load: PageServerLoad = async ({ url }) => {
-  const ctx = getTermsContext();
+  const ctx = getTermsContext(url.hostname);
   return {
     terms: {
       ...ctx,

@@ -1,3 +1,4 @@
+import { hostedScans } from './scan-policy';
 import { createHmac, randomBytes } from 'crypto';
 import { db } from '$lib/db';
 import { assertPublicHttpUrl } from './net-guard';
@@ -123,6 +124,7 @@ async function deliverHop(
  * recorded per webhook so the dashboard can show the last outcome.
  */
 export async function deliverScanEvent(userId: number, event: ScanWebhookEvent, deps: WebhookDeps = {}): Promise<void> {
+  if (hostedScans()) return;
   const hooks = db
     .prepare('SELECT * FROM webhooks WHERE user_id = ? AND is_active = 1')
     .all(userId) as Webhook[];

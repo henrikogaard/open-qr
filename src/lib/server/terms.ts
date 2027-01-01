@@ -1,6 +1,6 @@
 import { getBooleanSetting, getNumberSetting, getSetting } from './settings';
 import { pickProvider } from './mail';
-import { isHostedOpenQR } from '$lib/public-analytics';
+import { creatorTermsVersion, hostedOrigin } from './scan-policy';
 
 export interface TermsContext {
   version: string;
@@ -15,9 +15,9 @@ export interface TermsContext {
   plausibleDomain: string;
 }
 
-export function getTermsContext(): TermsContext {
+export function getTermsContext(hostname = ''): TermsContext {
   return {
-    version: getSetting('TERMS_VERSION', '2026-05-26'),
+    version: creatorTermsVersion(hostname),
     brandName: getSetting('BRAND_NAME', 'Open-QR'),
     operator: getSetting('TERMS_OPERATOR', '').trim(),
     contactEmail: getSetting('TERMS_CONTACT_EMAIL', '').trim(),
@@ -37,8 +37,12 @@ export interface TermsSection {
   body: string[];
 }
 
+function hostedTerms(ctx: TermsContext, hostname: string) {
+  return hostedOrigin(hostname, ctx.publicBaseUrl);
+}
+
 export function termsOperator(ctx: TermsContext, hostname: string): string {
-  return isHostedOpenQR(hostname)
+  return hostedTerms(ctx, hostname)
     ? 'Ogard Labs AS (Norwegian organisation number 938 990 948)'
     : ctx.operator;
 }
@@ -53,7 +57,7 @@ export function termsOperator(ctx: TermsContext, hostname: string): string {
  * their own jurisdiction before going live with significant traffic.
  */
 export function getTermsSections(ctx: TermsContext, hostname: string): TermsSection[] {
-  const hosted = isHostedOpenQR(hostname);
+  const hosted = hostedTerms(ctx, hostname);
   const pageCounts = ctx.plausibleEnabled && ctx.plausibleDomain === hostname && !!hostname;
   const mailService = ctx.mailProvider === 'resend' && !hosted ? 'Resend' : 'The configured email provider';
   const who = termsOperator(ctx, hostname) || 'the operator of this instance';
@@ -74,6 +78,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       heading: '2. The Service',
       body: [
         `${ctx.brandName} lets you create links that redirect through the Service and static codes that carry their contents directly. For redirects, owners can view scan statistics and set an expiry or a password. Test the destination before printing a code.`,
+        ...(hosted ? ['On openqr.xyz, use dynamic codes only for ordinary, non-personalised links. Do not assign a code or destination to one recipient, track individuals or use sensitive content. Visitors can decline scan details and still open your link. Both choices add one to the code’s total. Only visitors who agree contribute to detailed reports. Individual scan exports and scan webhooks are unavailable.'] : []),
         'Where creation without signing in is enabled, you can claim eligible codes by signing in with the same browser while its claim cookie is present. Other people using that browser may be able to claim them too. If you lose the cookie we may be unable to verify ownership.'
       ]
     },
@@ -113,14 +118,20 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       heading: '6. What is collected, and how long it is kept',
       body: [
         'Live previews send the selected content to the server to render the image. The generator skips live previews for Wi-Fi and sends network details only when you generate the code. Creating a code also saves its contents, including the destination or static data, settings and any owner or claim reference. A static code can contain contact details or a Wi-Fi password. Anyone with the image can read it. The short link can also display the contents. Keep secrets and sensitive personal information out of codes.',
-        'Scanning a static image directly does not call our redirect service. On a URL redirect, the scan log records time, an IP address hash keyed to the installation, a browser identifier hash, broad device type, country if provided by the proxy, and any selected variant. These values can link visits. They are not anonymous. Hosting systems can separately process IP addresses, URLs and browser details for delivery and security.',
-        'The owner can see totals, estimated unique visits and recent scan times with country and device type. The destination site receives a separate request from your browser, including your IP address, and applies its own privacy rules.',
-        'For accounts we store email, terms acceptance, preferences, hashes of login codes, session identifiers and API keys, and up to 250 characters of browser information per session. Configured webhooks include a delivery address, signing secret and delivery status.',
-        'Scan records stay with the code until deletion. Expiry stops redirects but does not delete the records. Deleting a code removes its scan log from the active database. Copies already printed, downloaded or sent to other systems can remain. Login sessions expire after 30 days and single-use login codes after 10 minutes. The cleanup job removes expired sessions and used or expired login codes.',
+        ...(hosted ? [
+          'Scanning a static image directly does not call our redirect service. Dynamic links show a destination and ask about optional scan details each time. See “Scan privacy” below. Hosting systems can process IP addresses, URLs and browser details separately for delivery and security.',
+          'For accounts we store email, terms acceptance, preferences, hashes of login codes, session identifiers and API keys, and up to 250 characters of browser information per session.',
+          'Codes stay until deleted. Expiry stops redirects. Deleting a code removes its scan details from the active database. Printed or downloaded copies can remain. Login sessions expire after 30 days and single-use login codes after 10 minutes. The cleanup job removes expired sessions and used or expired login codes.'
+        ] : [
+          'Scanning a static image directly does not call our redirect service. On a URL redirect, the scan log records time, an IP address hash keyed to the installation, a browser identifier hash, broad device type, country if provided by the proxy, and any selected variant. These values can link visits. They are not anonymous. Hosting systems can separately process IP addresses, URLs and browser details for delivery and security.',
+          'The owner can see totals, estimated unique visits and recent scan times with country and device type. The destination site receives a separate request from your browser, including your IP address, and applies its own privacy rules.',
+          'For accounts we store email, terms acceptance, preferences, hashes of login codes, session identifiers and API keys, and up to 250 characters of browser information per session. Configured webhooks include a delivery address, signing secret and delivery status.',
+          'Scan records stay with the code until deletion. Expiry stops redirects but does not delete the records. Deleting a code removes its scan log from the active database. Copies already printed, downloaded or sent to other systems can remain. Login sessions expire after 30 days and single-use login codes after 10 minutes. The cleanup job removes expired sessions and used or expired login codes.',
+        ]),
         ctx.staleAccountDays > 0
           ? `The cleanup job also removes non-admin accounts created more than ${ctx.staleAccountDays} days ago if they have no QR codes, API keys, sessions or pending login codes.`
           : 'Automatic cleanup of empty accounts is disabled on this instance.',
-        'When a code owner enables a scan webhook, their endpoint receives the short code, destination URL, variant (if any), time, country (when available) and device class for a human scan.',
+        ...(!hosted ? ['When a code owner enables a scan webhook, their endpoint receives the short code, destination URL, variant (if any), time, country (when available) and device class for a human scan.'] : []),
         'An abuse report includes the destination, reason, description and optional email. Reports can outlast a code. Retention depends on investigation, repeat abuse and any legal claims. Technical logs may be needed to diagnose failures or investigate incidents. Neither has a fixed deletion period in the app.',
         ctx.mailProvider === 'console'
           ? 'Login codes are written to the operator’s console for delivery when email is not configured.'
@@ -136,12 +147,24 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
         `The data controller for this instance is ${who}${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}. Contact the operator for questions about how your data is handled.`,
         ...(hosted ? [
           'We run OpenQR in the EU/EEA, including Norway. Providers may run servers and databases and store, move or replicate account data, QR destinations, scan records and backups within this area. We may keep encrypted local copies on equipment we control for recovery and restore testing. Our target is to remove separate recovery copies within 30 days of copying. Older copies may remain.',
-          'Webhook destinations chosen by code owners may be outside the EEA. Ask us about the countries and safeguards for transfers we arrange, including a copy of applicable standard contractual clauses.',
+          'Ask us about the countries and safeguards for transfers we arrange, including a copy of applicable standard contractual clauses.',
           ...(ctx.threatChecks ? ['Threat checks may send destination URLs outside the EEA.'] : []),
           ...(ctx.mailProvider === 'resend' ? ['Our email provider stores the recipient address, message content and delivery logs in the US, even when sent from the EU.'] : [])
         ] : [])
       ]
     },
+    ...(hosted ? [{
+      id: 'scan-privacy',
+      heading: 'Scan privacy',
+      body: [
+        'You can open the destination without sharing details. Ogard Labs AS asks each time. The link and password check work either way. A temporary choice ticket is valid for ten minutes. We do not use a tracking cookie or remember your answer.',
+        'Both choices increase one running number for the code. The number includes earlier counts and stays until the code is deleted. It contains no history, time or visitor identifier. A destination receives a separate request, including your IP address, when you open it. Its own privacy rules apply.',
+        'Only “Allow details once” lets us record this scan for usage reports. We keep the code reference, time, selected variant, broad device type, country if supplied, and a keyed identifier derived from your IP address. It groups scans for one code and UTC day. We keep the notice revision and a hash of your private withdrawal receipt with that row. These records are pseudonymous. We do not keep a browser hash for new scans.',
+        'Code owners can see daily counts, estimated daily networks, country, device and variant breakdowns. Exports contain daily totals. Small numbers can reveal a visit. We do not offer individual scan feeds or send scan webhooks. Next to the code, explain that both choices count, that sharing details is optional, how to object and how the destination uses data.',
+        'Scan details leave reports after 30 days. The next daily cleanup removes them from the active database. Earlier logs could include linkable IP and browser hashes without this choice. They are excluded from these reports and expire 30 days from the original scan under the same cleanup. Backups follow the separate recovery schedule above.',
+        `Keep your receipt private. Withdraw at any time without signing in. This removes the scan details from the active database and future reports. It does not affect past lawful use, existing summaries or the running number. If you lose the receipt, contact us ${contact}. The short code and approximate time may help us find your scan. Avoid sending sensitive information.`
+      ]
+    }] : []),
     ...(pageCounts ? [{
       id: 'website-analytics',
       heading: 'Optional website statistics',
@@ -187,7 +210,12 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       heading: '9. Legal basis (EU / UK users)',
       body: [
         'We process account and code details to provide requested features under the contract with the creator, including sign-in, code delivery, integrations and optional digests (Article 6(1)(b)).',
-        'We have legitimate interests in routing visits, understanding use and providing code owners with scan statistics (Article 6(1)(f)). We use derived identifiers and coarse categories in the scan log. You may object even without an account. The short code and approximate scan time help us investigate.',
+        ...(hosted ? [
+          'For ordinary, non-personalised codes, we rely on legitimate interests in routing visitors safely and showing the code owner a simple running total without individual records (Article 6(1)(f)). You may object without an account.',
+          'We rely on your consent for optional scan details and the resulting usage reports (Article 6(1)(a)). This choice is separate from creating a code, accepting terms or allowing website statistics.'
+        ] : [
+          'We have legitimate interests in routing visits, understanding use and providing code owners with scan statistics (Article 6(1)(f)). We use derived identifiers and coarse categories in the scan log. You may object even without an account. The short code and approximate scan time help us investigate.'
+        ]),
         'We also rely on legitimate interests in preventing abuse and protecting visitors when reviewing reports, applying blocklists and checking links (Article 6(1)(f)).',
         ...(hosted ? ['We have a legitimate interest in operating the public terms page (Article 6(1)(f)). You can object to the processing for response totals.'] : []),
         ...(pageCounts ? ['We rely on your consent for optional website statistics (Article 6(1)(a)).'] : [])
@@ -198,6 +226,11 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       body: [
         'The operator may restrict codes or accounts while investigating abuse and may remove them if they violate these Terms or an authority requires removal.',
         'Where legally required the operator may disclose information to authorities. Contact the operator if you believe a restriction was applied in error.',
+        ...(hosted ? [
+          'You must accept the current terms before creating any new code, including by CSV import or API. This includes usable static previews and changes to the encoded content of static codes. Existing links, images, scans and account access remain available.',
+          'Sign in and accept in the generator for your account and its API keys. We record the displayed version and time. An API key cannot accept for you.',
+          'For guests, the generator remembers the accepted version in this browser if storage is available. Guest requests must include that version each time. Opening a QR link or volunteering a scan does not accept creator terms.'
+        ] : []),
         'For material changes, the operator updates the acceptance version. The generator asks you to accept the new version before creating a new code. You may stop using the service and contact the operator about deletion.'
       ]
     },

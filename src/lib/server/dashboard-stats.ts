@@ -1,3 +1,4 @@
+import { hostedScans, scanSource } from '$lib/server/scan-policy';
 import { db } from '$lib/db';
 
 /**
@@ -44,10 +45,11 @@ function formatTimeAgo(timestamp: string, now: Date): string {
   return timestamp.slice(0, 10);
 }
 
-export function dashboardOverview(userId: number, now: Date = new Date()): DashboardOverview {
+export function dashboardOverview(userId: number, now: Date = new Date(), hostname?: string): DashboardOverview {
+  const hosted = hostedScans(hostname);
   const codes = db
     .prepare(
-      `SELECT COUNT(*) AS total,
+      `SELECT COUNT(*) AS total, COALESCE(SUM(scan_count), 0) AS opens,
               COALESCE(SUM(CASE WHEN is_active THEN 1 ELSE 0 END), 0) AS active,
               COALESCE(SUM(
                 CASE WHEN password_hash IS NOT NULL OR expires_at IS NOT NULL
@@ -56,24 +58,25 @@ export function dashboardOverview(userId: number, now: Date = new Date()): Dashb
               ), 0) AS protectedCount
        FROM qr_codes WHERE user_id = ?`
     )
-    .get(userId) as { total: number; active: number; protectedCount: number };
+    .get(userId) as { total: number; opens: number; active: number; protectedCount: number };
 
+  const source = hosted ? 'consented_scan_events' : 'scan_logs';
   const scans = db
     .prepare(
       `SELECT
          COALESCE(SUM(CASE WHEN datetime(s.timestamp) >= datetime('now', '-7 days') THEN 1 ELSE 0 END), 0) AS d7,
          COALESCE(SUM(CASE WHEN datetime(s.timestamp) >= datetime('now', '-30 days') THEN 1 ELSE 0 END), 0) AS d30,
          COUNT(*) AS total
-       FROM scan_logs s
+       FROM ${source} s
        JOIN qr_codes q ON q.id = s.qr_code_id
        WHERE q.user_id = ? AND q.kind = 'url' AND ${HUMAN_FILTER}`
     )
     .get(userId) as { d7: number; d30: number; total: number };
 
-  const rows = db
+  const rows = hosted ? [] : db
     .prepare(
       `SELECT q.short_code AS shortCode, s.timestamp, s.country, s.device_class AS deviceClass
-       FROM scan_logs s
+       FROM ${scanSource(hosted)} s
        JOIN qr_codes q ON q.id = s.qr_code_id
        WHERE q.user_id = ? AND q.kind = 'url' AND ${HUMAN_FILTER}
        ORDER BY s.timestamp DESC
@@ -87,7 +90,7 @@ export function dashboardOverview(userId: number, now: Date = new Date()): Dashb
     protectedCodes: codes.protectedCount,
     scans7d: scans.d7,
     scans30d: scans.d30,
-    totalScans: scans.total,
+    totalScans: hosted ? codes.opens : scans.total,
     recentScans: rows.map((r) => ({
       shortCode: r.shortCode,
       timeAgo: formatTimeAgo(r.timestamp, now),

@@ -18,11 +18,11 @@
   });
 
   // Range presets in days; 'all' resolves to a year (the server clamps anyway).
-  const RANGE_PRESETS = [
-    { value: '24h', label: '24 hours', days: 1 },
+  $: RANGE_PRESETS = [
+    ...(!data.hostedScans ? [{ value: '24h', label: '24 hours', days: 1 }] : []),
     { value: '7d', label: '7 days', days: 7 },
     { value: '30d', label: '30 days', days: 30 },
-    { value: '90d', label: '90 days', days: 90 }
+    ...(!data.hostedScans ? [{ value: '90d', label: '90 days', days: 90 }] : [])
   ];
 
   $: presetDays = (RANGE_PRESETS.find((p) => p.value === rangePreset) || { days: 30 }).days;
@@ -33,7 +33,7 @@
     try {
       const to = new Date();
       const from = new Date(to.getTime() - presetDays * 24 * 60 * 60 * 1000);
-      const params = new URLSearchParams({
+      const params = new URLSearchParams(data.hostedScans ? { days: String(presetDays) } : {
         from: from.toISOString(),
         to: to.toISOString(),
         granularity: effectiveGranularity
@@ -107,6 +107,9 @@
       </p>
     </div>
   {:else if stats}
+    {#if data.hostedScans}
+      <p class="mb-6 text-sm text-fg-muted">The code total includes both choices. Other figures use shared scans for up to 30 days. Each network estimate is for one code and one UTC day. The same person may count on several days and several people may share an address.</p>
+    {/if}
     <div class="mb-6 flex flex-wrap items-end gap-3">
       <div>
         <label for="range-preset" class="field-label">Range</label>
@@ -120,7 +123,7 @@
         <label for="granularity" class="field-label">Granularity</label>
         <select id="granularity" bind:value={granularity} on:change={onGranularityChange} class="select w-auto">
           <option value="day">Daily</option>
-          <option value="hour">Hourly</option>
+          {#if !data.hostedScans}<option value="hour">Hourly</option>{/if}
         </select>
       </div>
       {#if loadingRange}
@@ -135,14 +138,14 @@
         <p class="mt-1 text-xs text-fg-dim">all time (humans)</p>
       </section>
       <section class="card">
-        <p class="eyebrow">Unique devices</p>
+        <p class="eyebrow">{data.hostedScans ? 'Daily estimates' : 'Unique devices'}</p>
         <p class="mt-2 font-mono text-4xl font-semibold tabular text-fg">{stats.uniqueScans}</p>
-        <p class="mt-1 text-xs text-fg-dim">distinct hashed IPs</p>
+        <p class="mt-1 text-xs text-fg-dim">{data.hostedScans ? 'sum of networks per day' : 'distinct hashed IPs'}</p>
       </section>
       <section class="card">
         <p class="eyebrow">In range</p>
         <p class="mt-2 font-mono text-4xl font-semibold tabular text-fg">{seriesTotal}</p>
-        <p class="mt-1 text-xs text-fg-dim">{seriesUniques} unique</p>
+        <p class="mt-1 text-xs text-fg-dim">{seriesUniques} {data.hostedScans ? 'daily network estimates' : 'unique'}</p>
       </section>
       <section class="card">
         <p class="eyebrow">Countries</p>
@@ -172,7 +175,7 @@
             totals against the range total above.
           </p>
         {:else}
-          <p class="text-sm text-fg-dim">No variant has served a scan in this range — all traffic used the main target URL.</p>
+          <p class="text-sm text-fg-dim">No variant scans available in this range.</p>
         {/if}
       </section>
     {/if}
@@ -180,7 +183,7 @@
     <section class="card mt-6">
       <div class="mb-4 flex items-baseline justify-between">
         <p class="eyebrow">Scans over time</p>
-        <span class="text-xs text-fg-dim">{stats.range.granularity === 'hour' ? 'hourly' : 'daily'} · bars = scans, (u) = uniques</span>
+        <span class="text-xs text-fg-dim">{stats.range.granularity === 'hour' ? 'hourly' : 'daily'} · bars = scans, (u) = {data.hostedScans ? 'networks per day' : 'uniques'}</span>
       </div>
       {#if stats.series.length}
         <div class="max-h-96 space-y-1.5 overflow-y-auto">
@@ -240,6 +243,7 @@
       </section>
     </div>
 
+    {#if !data.hostedScans}
     <section class="card-flush mt-6 overflow-hidden">
       <table class="table">
         <thead><tr><th>Time</th><th>Country</th><th>Device</th></tr></thead>
@@ -256,5 +260,6 @@
         </tbody>
       </table>
     </section>
+    {/if}
   {/if}
 </main>

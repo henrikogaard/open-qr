@@ -2,7 +2,9 @@
 
 A self-hosted, open-source QR code generator with optional OTP authentication, advanced styling, scan analytics, and admin management. Deploy it anywhere as a single Docker container.
 
-**Try it live: [openqr.xyz](https://openqr.xyz)** — the maintainer-run reference instance, free to use under its [Terms of Use](https://openqr.xyz/terms).
+The maintainer runs [openqr.xyz](https://openqr.xyz) under its [Terms of Use](https://openqr.xyz/terms).
+The feature list describes the self-hosted software. See [hosted scan choices](docs/hosted-scan-choice.md)
+for the separate hosted rules, creator terms and rollout checks.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Version](https://img.shields.io/badge/version-1.5.0-blue.svg)](CHANGELOG.md)
 
@@ -756,6 +758,22 @@ curl -X POST https://your-host/api/v1/qr \
   -d '{"targetUrl": "https://example.com", "style": {"template": "rounded"}}'
 ```
 
+### Creating codes on openqr.xyz
+
+Before using an API key or a session to create codes, sign in and accept
+the current [terms](https://openqr.xyz/terms) in the generator. A key cannot
+accept on the owner's behalf. This applies to single codes and CSV imports.
+If guest creation is enabled, a guest who has reviewed and accepted the terms
+must send `X-OpenQR-Accept-Terms` with the exact accepted version on each
+creation request. Omit that header for signed-in users and API keys.
+
+HTTP 409 with `TERMS_REQUIRED` means the creator must review the terms.
+Never accept automatically on retry. If the version changes during an import,
+check the per-row results before resubmitting any failed rows. Static previews encode usable
+content, so they also require acceptance when the content is new. Existing
+links, stored images, account access and dynamic placeholders remain available. Independent installations keep
+their own rules.
+
 ### Sessions
 
 `GET /api/v1/auth/sessions` — list the account's active sessions (device
@@ -977,7 +995,13 @@ kinds render their payload). Cache headers are short so edits refresh.
 GET /api/v1/qr/:short_code/stats?from=2026-09-01T00:00:00Z&to=2026-09-29T23:59:59Z&granularity=day|hour
 ```
 
-Range defaults to the last 30 days at daily granularity (hourly is capped to
+On the hosted service, the running total includes both choices. Reports show
+only opted-in scans still within the 30-day window. Time filters resolve to
+whole UTC dates and the recent list is empty. A daily estimate counts
+distinct network keys for that code and date. Adding dates can count the
+same visitor more than once.
+
+For independent installations the range defaults to the last 30 days at daily granularity (hourly is capped to
 a 7-day window). Returns `totalScans` (all-time humans), `uniqueScans`
 (distinct hashed IPs — approximate devices, not people), an ascending
 `series` with per-bucket counts and uniques, `byCountry`/`byDevice` for the
@@ -1017,6 +1041,9 @@ Daily human-scan series per campaign for the caller (1–90 days), for
 side-by-side comparison.
 
 ### Webhooks
+
+These endpoints are for independent installations. The hosted service blocks
+new registrations, reactivation and delivery of per-scan webhooks.
 
 Per-user scan-event endpoints. Every delivery is a POST with a JSON body and
 an `X-OpenQR-Signature: sha256=<hex>` header — the HMAC-SHA256 of the raw
@@ -1319,7 +1346,13 @@ cloudflared tunnel --url http://localhost:3000
 
 ## Privacy
 
-Open-QR is designed with privacy as a core principle:
+On the hosted service, opening a dynamic link shows the destination first.
+Choosing **Open without details** adds only to the code's running total.
+**Allow details once** gives the visitor a private receipt for withdrawal
+at [Scan privacy](https://openqr.xyz/scan-privacy). See the
+[rollout and retention notes](docs/hosted-scan-choice.md).
+
+Other installations control their own policies and settings.
 
 - **Pseudonymous scans** use derived identifiers to estimate unique visits. Time, country, device class and variant can reveal individual visits on low-volume codes.
 - **No third-party services by default**: No Google Analytics and no external trackers unless the operator enables an optional integration

@@ -1,4 +1,5 @@
 import { db } from '$lib/db';
+import { hostedScans } from './scan-policy';
 import { getNumberSetting } from './settings';
 
 /**
@@ -20,6 +21,7 @@ export interface CleanupResult {
   expiredSessions: number;
   spentOtpCodes: number;
   staleUsers: number;
+  expiredScans: number;
 }
 
 export function runCleanup(): CleanupResult {
@@ -46,5 +48,13 @@ export function runCleanup(): CleanupResult {
       .run(`-${purgeAfterDays} days`).changes;
   }
 
-  return { expiredSessions, spentOtpCodes, staleUsers };
+  // Existing hosted rows age from the original scan, never the upgrade.
+  // Keep ordinary self-hosted scan history on its existing policy.
+  const expiredScans = db.prepare(`
+    DELETE FROM scan_logs
+    WHERE datetime(timestamp) <= datetime('now', '-30 days')
+      AND (consent_version IS NOT NULL OR ? = 1)
+  `).run(Number(hostedScans())).changes;
+
+  return { expiredSessions, spentOtpCodes, staleUsers, expiredScans };
 }

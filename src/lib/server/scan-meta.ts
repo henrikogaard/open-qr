@@ -5,9 +5,8 @@
  * Netlify, generic). Self-hosted deployments behind such a proxy get geo data
  * for free; bare deployments simply store null — no third-party API calls.
  *
- * Device class: coarse UA sniff into mobile/tablet/desktop. The raw UA is
- * hashed before storage; the class is derived here and stored as a separate
- * column.
+ * Device class: coarse UA sniff into mobile/tablet/desktop. Hosted reports store only
+ * the class. Independent installations retain their existing UA hash.
  */
 
 const COUNTRY_HEADERS = [

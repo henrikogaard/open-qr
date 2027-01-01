@@ -54,6 +54,14 @@ describe('qr-payloads', () => {
       expect(payload).toContain('END:VCARD');
     });
 
+    it('retains the exact stored contact when editing the style of a card with an address', () => {
+      const input = { firstName: 'Example; A', lastName: 'Test', email: 'a@example.invalid', address: 'Row 1; unit 2, west\nLine 2;', note: 'A\\note' };
+      const original = buildVcardPayload(input);
+      const decoded = decodeStaticPayload('vcard', original);
+      expect(decoded).toMatchObject(input);
+      expect(buildVcardPayload(decoded)).toBe(original);
+    });
+
     it('requires a contact field beyond the name', () => {
       expect(() => buildVcardPayload({ firstName: 'No', lastName: 'Contact' })).toThrow(/contact field/);
     });

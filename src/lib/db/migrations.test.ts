@@ -65,3 +65,46 @@ describe('migration 006 (foreign keys) against legacy data', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe('migration 010 on a populated 009 installation', () => {
+  it('preserves legacy timestamps and creator records without inferring scan consent, including after restart', async () => {
+    const { bundledMigrations, runMigrationsOn } = await import('./schema');
+    const db = new Database(':memory:');
+    try {
+      db.pragma('foreign_keys = OFF');
+      db.exec('CREATE TABLE migrations (id INTEGER PRIMARY KEY, filename TEXT UNIQUE NOT NULL, executed_at DATETIME DEFAULT CURRENT_TIMESTAMP)');
+      for (const file of bundledMigrations().filter(f => /^00[1-9]_/.test(f.name))) {
+        db.exec(file.sql);
+        db.prepare('INSERT INTO migrations(filename) VALUES (?)').run(file.name);
+      }
+      db.exec(`
+        INSERT INTO users (email, terms_accepted_version, terms_accepted_at)
+        VALUES ('sample@example.invalid', '2026-05-26', '2026-10-01 10:00:00');
+        INSERT INTO qr_codes (short_code, target_url, user_id, scan_count)
+        VALUES ('sample', 'https://example.invalid', 1, 2);
+        INSERT INTO sessions (id, user_id, expires_at) VALUES ('synthetic', 1, datetime('now', '+1 day'));
+        INSERT INTO scan_logs (qr_code_id, ip_hash, user_agent_hash, timestamp)
+        VALUES (1, 'old', 'old-device', datetime('now', '-45 days')), (1, 'recent', 'recent-device', datetime('now'));
+      `);
+      const snapshot = () => [
+        db.prepare('SELECT id, qr_code_id, ip_hash, user_agent_hash, timestamp FROM scan_logs ORDER BY id').all(),
+        db.prepare('SELECT scan_count FROM qr_codes').get(),
+        db.prepare('SELECT terms_accepted_version, terms_accepted_at FROM users').get(),
+        db.prepare('SELECT id FROM sessions').get()
+      ];
+      const before = snapshot();
+      runMigrationsOn(db);
+      runMigrationsOn(db);
+      expect(snapshot()).toEqual(before);
+      expect(db.prepare('SELECT * FROM consented_scans').all()).toEqual([]);
+      expect(db.prepare('SELECT * FROM consented_scan_events').all()).toEqual([]);
+      expect(db.prepare('SELECT consent_version, withdrawal_hash FROM scan_logs').all()).toEqual([
+        { consent_version: null, withdrawal_hash: null }, { consent_version: null, withdrawal_hash: null }
+      ]);
+      expect(db.pragma('integrity_check', { simple: true })).toBe('ok');
+      expect(db.pragma('foreign_key_check')).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+});

@@ -1,3 +1,4 @@
+import { hostedScans } from '$lib/server/scan-policy';
 import { db } from '$lib/db';
 import { getBooleanSetting } from './settings';
 import { sendDigest } from './mail';
@@ -35,9 +36,10 @@ export function digestEligibleUsers(now: number, thresholdMs: number): DigestCan
 }
 
 export function digestStatsFor(userId: number, sinceSql: string): DigestStats {
+  const source = hostedScans() ? 'consented_scan_events' : 'scan_logs';
   const total = db
     .prepare(
-      `SELECT COUNT(*) as count FROM scan_logs s
+      `SELECT COUNT(*) as count FROM ${source} s
        JOIN qr_codes q ON q.id = s.qr_code_id
        WHERE q.user_id = ? AND datetime(s.timestamp) >= datetime(?)
          AND (s.device_class IS NULL OR s.device_class != 'bot')`
@@ -46,7 +48,7 @@ export function digestStatsFor(userId: number, sinceSql: string): DigestStats {
 
   const topCodes = db
     .prepare(
-      `SELECT q.short_code, q.target_url, COUNT(*) as count FROM scan_logs s
+      `SELECT q.short_code, q.target_url, COUNT(*) as count FROM ${source} s
        JOIN qr_codes q ON q.id = s.qr_code_id
        WHERE q.user_id = ? AND datetime(s.timestamp) >= datetime(?)
          AND (s.device_class IS NULL OR s.device_class != 'bot')

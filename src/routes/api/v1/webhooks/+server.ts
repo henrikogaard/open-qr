@@ -1,3 +1,4 @@
+import { hostedScans } from '$lib/server/scan-policy';
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { createWebhook, listWebhooks } from '$lib/server/webhooks';
@@ -23,10 +24,11 @@ export const GET: RequestHandler = async ({ locals }) => {
   return json({ success: true, data: webhooks });
 };
 
-export const POST: RequestHandler = async ({ request, locals }) => {
+export const POST: RequestHandler = async ({ request, locals, url }) => {
   if (!locals.user) {
     throw error(401, 'Authentication required');
   }
+  if (hostedScans(url?.hostname)) throw error(403, 'Scan webhooks are off on this service');
 
   let body: { url?: string };
   try {

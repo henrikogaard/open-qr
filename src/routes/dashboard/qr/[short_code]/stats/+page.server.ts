@@ -13,7 +13,7 @@ export const load: PageServerLoad = async ({ params, locals, url }) => {
   const isStatic = qr.kind && qr.kind !== 'url';
   const stats = isStatic
     ? null
-    : qrScanStats(qr.id, qr.scan_count, parseRange(url.searchParams));
+    : qrScanStats(qr.id, qr.scan_count, parseRange(url.searchParams, url.hostname), url.hostname);
 
   return {
     user: locals.user,

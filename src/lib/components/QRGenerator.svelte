@@ -8,6 +8,7 @@
 
   /** @type {{ id: number; email: string; isAdmin: boolean; termsAcceptedVersion?: string | null } | null | undefined} */
   export let user = null;
+  export let hosted = false;
   /** Current required Terms version (from layout data). */
   export let termsVersion = '';
   export let featureFlags = {};
@@ -83,12 +84,33 @@
     { value: 'geo', label: 'Location' }
   ];
 
-  // Terms acceptance gate. Logged-in: persisted server-side per user. Anonymous:
-  // persisted in localStorage. The gate is a UX check — the legal cover comes
-  // from the operator's published Terms; the operator decides whether to allow
-  // anonymous creation at all via ENABLE_ANONYMOUS_CREATION.
+  // The hosted API also checks the account record or the guest declaration.
+  // Guest storage only remembers a choice for this browser and version.
   const TERMS_LOCAL_KEY = 'open-qr-terms-accepted';
   let termsAccepted = false;
+  let acceptingTerms = false;
+  let termsStale = false;
+
+  function creatorHeaders() {
+    return {
+      'Content-Type': 'application/json',
+      ...(hosted && !isAuthed && termsAccepted ? { 'X-OpenQR-Accept-Terms': termsVersion } : {})
+    };
+  }
+
+  function checkRevision(result) {
+    if (result.code === 'TERMS_REQUIRED') {
+      termsStale = true;
+      termsAccepted = false;
+      // A cached page must not retry a rejected preview on reload. Leave a
+      // newer decision from another tab in place.
+      if (!isAuthed) {
+        try {
+          if (localStorage.getItem(TERMS_LOCAL_KEY) === termsVersion) localStorage.removeItem(TERMS_LOCAL_KEY);
+        } catch { /* Storage is optional. */ }
+      }
+    }
+  }
 
   // --- Draft persistence -----------------------------------------------------
   // The landing form is long; a refresh shouldn't cost the user their input.
@@ -217,13 +239,32 @@
   /** @param {Event} ev */
   async function onTermsToggle(ev) {
     const target = /** @type {HTMLInputElement} */ (ev.target);
-    termsAccepted = target.checked;
     if (isAuthed) {
-      if (!termsAccepted) return;
+      termsAccepted = false;
+      if (!target.checked) return;
+      acceptingTerms = true;
+      const displayed = termsVersion;
       try {
-        await fetch('/api/v1/auth/accept-terms', { method: 'POST' });
-      } catch {/* ignore */}
+        const response = await fetch('/api/v1/auth/accept-terms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ version: displayed, userId: user.id })
+        });
+        if (response.status === 409) termsStale = true;
+        const result = response.ok && await response.json();
+        if (!result?.success || result.data?.version !== displayed || termsVersion !== displayed) {
+          throw new Error('Terms were not confirmed');
+        }
+        termsAccepted = true;
+        error = '';
+      } catch {
+        target.checked = false;
+        error = 'Could not confirm this version of the terms. Reload and check the current terms.';
+      } finally {
+        acceptingTerms = false;
+      }
     } else {
+      termsAccepted = target.checked;
       try {
         // A restored draft can trigger a preview as soon as the form mounts.
         if (termsAccepted) localStorage.setItem(TERMS_LOCAL_KEY, termsVersion);
@@ -391,12 +432,13 @@
     try {
       const response = await fetch('/api/v1/qr?preview=1', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: creatorHeaders(),
         body: JSON.stringify(isStatic ? { kind, payload: payload[kind], style: buildStyle() } : { targetUrl: finalTargetUrl, style: buildStyle() }),
         signal: controller.signal
       });
       const result = await response.json();
       if (controller.signal.aborted) return;
+      checkRevision(result);
       if (!result.success) {
         throw new Error(result.error?.message || result.message || 'Preview failed');
       }
@@ -494,7 +536,7 @@
     try {
       const response = await fetch('/api/v1/qr', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: creatorHeaders(),
         body: JSON.stringify({
           ...(isStatic
             ? { kind, payload: kind === 'wifi' && payload.wifi.encryption === 'nopass'
@@ -511,7 +553,7 @@
 
       const result = await response.json();
       if (submitted !== previewDeps) return;
-
+      checkRevision(result);
       if (!result.success) {
         throw new Error(result.error?.message || result.message || 'Failed to generate QR code');
       }
@@ -937,24 +979,29 @@
         </div>
       {/if}
 
-      {#if termsVersion}
+      {#if termsStale}
+        <p class="alert alert-danger" role="alert">
+          Reload the generator to review the current terms. Copy any unsaved details first.
+        </p>
+      {:else if termsVersion}
         <label class="flex items-start gap-2.5 text-sm text-fg">
           <input
             id="terms-accept"
             type="checkbox"
-            checked={termsAccepted}
+            checked={termsAccepted || acceptingTerms}
+            disabled={acceptingTerms}
             on:change={onTermsToggle}
             class="checkbox mt-0.5"
           />
           <span class="text-fg-muted">
-            I agree to the <a href="/terms" target="_blank" rel="noopener" class="link">Terms of Use</a>
+            I agree to the <a href="/terms" target="_blank" rel="noopener" class="link">Terms of Use</a> (version {termsVersion})
             and will not use this service to encode unlawful content
             (phishing, malware, fraud, harassment, CSAM, etc.).
           </span>
         </label>
       {/if}
 
-      {#if error}
+      {#if error && !termsStale}
         <div class="alert alert-danger" role="alert">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" class="mt-0.5 shrink-0"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
           <span>{error}</span>
@@ -1006,7 +1053,9 @@
               <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm9-2h2v2h-2v-2zm4 0h3v2h-2v1h-1v-3zm-4 4h2v3h-2v-3zm4 1h3v2h-3v-2zm-2-1h2v2h-2v-2z"/>
             </svg>
           </div>
-          {#if hasInput && needsTerms}
+          {#if termsStale}
+            <p class="text-sm text-fg-muted">Reload to review the current terms.</p>
+          {:else if hasInput && needsTerms}
             <p class="mt-3 text-sm font-medium text-fg">Almost there</p>
             <p class="mt-1 text-xs text-fg-dim">Accept the Terms of Use to {kind === 'wifi' ? 'generate the code' : 'see the live preview'}.</p>
             <button type="button" class="link mt-2 text-xs" on:click={focusTerms}>Take me to it</button>

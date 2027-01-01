@@ -1,3 +1,4 @@
+import { hostedScans } from '$lib/server/scan-policy';
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/db';
@@ -8,8 +9,7 @@ import { getSetting } from '$lib/server/settings';
  * Self-service data export (GDPR-friendly): the signed-in user's own data.
  *
  *   ?type=codes — one row per QR code with style/config and scan totals
- *   ?type=scans — raw scan log rows for the user's codes (bots included,
- *                 identifiable via device_class)
+ *   ?type=scans — hosted daily counts only. Self-hosters retain individual logs.
  *
  * Response is text/csv with an attachment disposition.
  */
@@ -53,6 +53,15 @@ export const GET: RequestHandler = async ({ url, locals }) => {
       ])
     ];
     filename = 'openqr-codes.csv';
+  } else if (type === 'scans' && hostedScans(url.hostname)) {
+    const days = db.prepare(`
+      SELECT q.short_code, s.timestamp AS day, COUNT(*) AS count
+      FROM consented_scans s JOIN qr_codes q ON q.id = s.qr_code_id
+      WHERE q.user_id = ?
+      GROUP BY q.id, s.timestamp ORDER BY day DESC, q.short_code
+    `).all(locals.user.id) as { short_code: string; day: string; count: number }[];
+    rows = [['short_code', 'utc_day', 'opted_in_scans'], ...days.map(d => [d.short_code, d.day, d.count])];
+    filename = 'openqr-daily-scans.csv';
   } else if (type === 'scans') {
     rows = [
       ['short_code', 'timestamp', 'country', 'device_class'],

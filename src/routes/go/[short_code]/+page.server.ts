@@ -8,6 +8,8 @@ import { getBooleanSetting, getSetting } from '$lib/server/settings';
 import { resolveTarget } from '$lib/server/variants';
 import { clearPwAttempts, consumePwAttempt, issuePwGate, pwCookieName, verifyPwGate } from '$lib/server/pw-gate';
 import { deliverScanEvent } from '$lib/server/webhooks';
+import { hostedScans } from '$lib/server/scan-policy';
+import { offerScan, takeOffer, recordChoice, destinationLabel } from '$lib/server/scan-choice';
 import { shouldSecureCookie } from '$lib/server/cookie-secure';
 
 function loadActiveQr(shortCode: string) {
@@ -38,6 +40,12 @@ export const load: PageServerLoad = async ({ params, request, url, cookies }) =>
   // here means someone typed the short URL by hand — show the content.
   if (qr.kind && qr.kind !== 'url') {
     return { staticContent: qr.target_url, staticKind: qr.kind, shortCode: params.short_code };
+  }
+
+  // A GET (including a preview, prefetch or an old ?continue=1 link)
+  // never records or forwards an event on the hosted service.
+  if (hostedScans(url.hostname)) {
+    return { choice: offerScan(qr), shortCode: params.short_code };
   }
 
   // Scheduled overrides and A/B splits resolve to the destination for right
@@ -96,6 +104,44 @@ export const load: PageServerLoad = async ({ params, request, url, cookies }) =>
 };
 
 export const actions: Actions = {
+  visit: async ({ params, request, cookies, url }) => {
+    if (!hostedScans(url.hostname)) throw error(404, 'Scan choices unavailable');
+    const form = await request.formData();
+    const choice = form.get('choice');
+    const ticket = form.get('ticket');
+    if ((choice !== 'skip' && choice !== 'allow') || typeof ticket !== 'string'
+      || form.getAll('choice').length !== 1 || form.getAll('ticket').length !== 1) {
+      return fail(400, { choiceExpired: true });
+    }
+
+    // Recheck current access, owner, schedule and destination *after* reading
+    // the form. Neither the URL nor the variant comes from the visitor.
+    const qr = loadActiveQr(params.short_code);
+    if ((qr.kind && qr.kind !== 'url') ||
+      (qr.password_hash && !verifyPwGate(params.short_code, cookies.get(pwCookieName(params.short_code))))) {
+      throw redirect(303, url.pathname);
+    }
+    const target = takeOffer(qr, ticket);
+    if (!target) return fail(409, { choiceExpired: true });
+
+    // The counter is a single integer with no history or visitor information.
+    // Serving the link must not depend on the optional statistics write.
+    let receipt: string | null = null;
+    try {
+      incrementScanCount(params.short_code);
+      if (choice === 'allow') receipt = recordChoice(qr.id, target.variantId, request.headers);
+    } catch {
+      console.warn('Scan statistics unavailable');
+    }
+    // Serialize international URLs for the HTTP Location header. App links
+    // open through a normal anchor because form-action is limited to HTTP(S).
+    const destination = new URL(target.url);
+    if (!receipt && ['http:', 'https:'].includes(destination.protocol)) {
+      throw redirect(303, destination.href, { external: true });
+    }
+    return { receipt, destination: destination.href, targetHost: destinationLabel(destination.href) };
+  },
+
   password: async ({ params, request, cookies, url, platform, getClientAddress }) => {
     const qr = loadActiveQr(params.short_code);
     if (!qr.password_hash) throw redirect(302, url.pathname);

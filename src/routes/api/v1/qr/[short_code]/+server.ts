@@ -1,5 +1,6 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { requireCreatorTerms } from '$lib/server/creator-terms';
 import { getQRCode, updateQRCode, deleteQRCode, generateQRImage, generateQRSVG, sanitizeQrCode } from '$lib/server/qr';
 import { buildStaticPayload, isStaticKind } from '$lib/server/qr-payloads';
 import { buildShortUrl } from '$lib/server/urls';
@@ -72,6 +73,21 @@ export const PATCH: RequestHandler = async ({ params, request, locals, url }) =>
         await assertSafeTargetUrl(variant.targetUrl);
       }
     }
+  }
+
+  // Check after all asynchronous reads and before either synchronous write.
+  const current = getQRCode(params.short_code);
+  if (!current || current.id !== qr.id || current.kind !== qr.kind || current.user_id !== qr.user_id) {
+    throw error(409, 'Code changed. Reload before editing.');
+  }
+  // Replacing the encoded content makes a new usable static image. Changing
+  // the destination of an existing dynamic short link keeps its image intact.
+  if ((body.kind !== undefined && body.kind !== qr.kind) ||
+      (qr.kind !== 'url' && body.target_url !== undefined && body.target_url !== current.target_url)) {
+    requireCreatorTerms(request, locals.user.id, url.hostname);
+  }
+
+  if (Array.isArray(body.variants)) {
     try {
       replaceVariants(qr.id, body.variants);
     } catch (err: any) {

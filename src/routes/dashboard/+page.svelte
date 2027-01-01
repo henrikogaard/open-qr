@@ -68,6 +68,7 @@
   }
 
   async function loadWebhooks() {
+    if (data.hostedScans) return;
     try {
       const r = await fetch('/api/v1/webhooks');
       const j = await r.json();
@@ -356,7 +357,7 @@
       <div class="flex gap-3 text-xs">
         <a href="/api/v1/export?type=codes" class="link">Export codes CSV</a>
         <span aria-hidden="true" class="text-fg-dim">·</span>
-        <a href="/api/v1/export?type=scans" class="link">Export scans CSV</a>
+        <a href="/api/v1/export?type=scans" class="link">{data.hostedScans ? 'Daily scan totals CSV' : 'Export scans CSV'}</a>
       </div>
     </div>
   </header>
@@ -432,6 +433,9 @@
     </div>
   </section>
 
+  {#if data.hostedScans}
+    <p class="mb-8 text-sm text-fg-muted">The running total includes both choices. Breakdowns, exports and 7 and 30-day counts include only scans shared in the last 30 days. Tell people next to the code that details are optional and link to <a class="link" href="/terms#scan-privacy">scan privacy</a>.</p>
+  {:else}
   <section class="card mb-8" aria-label="Recent scan activity" data-testid="recent-activity">
     <div class="mb-2 flex items-baseline justify-between">
       <p class="eyebrow">Recent scan activity</p>
@@ -452,6 +456,7 @@
       <p class="py-6 text-sm text-fg-dim">No scans yet — the moment someone scans one of your codes, it shows up here.</p>
     {/if}
   </section>
+  {/if}
 
   <section class="mb-8">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -652,9 +657,11 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p class="eyebrow">Notifications</p>
-        <h2 class="mt-1 text-2xl font-semibold tracking-tight text-fg">Webhooks &amp; digests</h2>
+        <h2 class="mt-1 text-2xl font-semibold tracking-tight text-fg">{data.hostedScans ? 'Weekly digest' : 'Webhooks & digests'}</h2>
         <p class="mt-1 text-sm text-fg-muted">
-          Get told when your codes are scanned: push events to your own endpoint, or get a weekly email summary.
+          {data.hostedScans
+            ? 'Only shared scans can appear in weekly summaries. Individual scan webhooks are off.'
+            : 'Push events to your own endpoint, or get a weekly email summary.'}
         </p>
       </div>
     </div>
@@ -674,6 +681,7 @@
       </label>
     </div>
 
+    {#if !data.hostedScans}
     <div class="card mb-5 flex-col gap-3 p-5 sm:flex-row sm:items-end">
       <div class="flex-1">
         <label for="webhook-url" class="field-label">Webhook endpoint URL</label>
@@ -740,6 +748,7 @@
         </tbody>
       </table>
     </div>
+    {/if}
   </section>
 
   <section class="mt-16 border-t border-border pt-12">

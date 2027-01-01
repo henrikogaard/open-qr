@@ -4,6 +4,20 @@ All notable changes to Open-QR will go here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [semver](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- On openqr.xyz and its www alias, each dynamic visit offers a choice.
+  Both choices keep the link usable. Opted-in visitors receive a private
+  withdrawal receipt. Reports use daily summaries, exclude legacy scans
+  and expire details after 30 days. Hosted scan webhooks are disabled.
+- The generator shows the creator terms revision separately from the scan
+  choice and the website statistics choice. A stale signed-in acceptance
+  cannot be recorded for a newer hosted revision. New codes, including CSV
+  and API requests, require current terms. Existing links keep working.
+- [Migration 010 and rollout precautions](docs/hosted-scan-choice.md)
+  explain the hosted cleanup and the separate policy for self-hosting.
+
 ## [1.5.0] — 2026-09-29
 
 ### Added

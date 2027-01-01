@@ -29,15 +29,18 @@
 
   <article class="space-y-10 text-sm leading-relaxed text-fg-muted">
     {#each t.sections as section}
-      <section id={section.id} class:scroll-mt-20={section.id === 'website-analytics'}>
+      <section id={section.id} class:scroll-mt-20={!!section.id}>
         <h2 class="mb-3 text-lg font-semibold text-fg">{section.heading}</h2>
         {#if section.id === 'privacy'}
-          <p class="mb-3">Privacy notice last updated <time datetime="2026-12-28">28 December 2026</time></p>
+          <p class="mb-3">Privacy notice last updated {#if data.hostedScans}<time datetime="2027-01-01">1 January 2027</time>{:else}<time datetime="2026-12-28">28 December 2026</time>{/if}</p>
         {/if}
         <div class="space-y-3">
           {#each section.body as paragraph}
             <p>{paragraph}</p>
           {/each}
+          {#if section.id === 'scan-privacy'}
+            <a class="link" href="/scan-privacy">Withdraw a scan with your receipt</a>
+          {/if}
           {#if section.providerRegisterUrl}
             <p>The <a class="underline" href={section.providerRegisterUrl}>OpenQR provider register</a> forms part of this notice. It lists providers, locations and transfer safeguards. Contact the operator for a copy of the safeguards.</p>
           {/if}
