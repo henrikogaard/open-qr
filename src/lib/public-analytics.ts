@@ -52,7 +52,7 @@ export function offerPageCount(current: () => State) {
       panel.hidePopover();
       const view = allow && publicPage(current());
       if (!view || view.url !== page.url || view.endpoint !== page.endpoint) {
-        return { message: 'No count sent' };
+        return { message: 'Skipped' };
       }
 
       const result = fetch(view.endpoint, {
@@ -64,7 +64,7 @@ export function offerPageCount(current: () => State) {
           props: { source_group: sourceGroup(view.domain) }
         })
       }).then(response => response.ok, () => false);
-      return { message: 'One count allowed', result };
+      return { message: 'Allowed once', result };
     }
   };
 }

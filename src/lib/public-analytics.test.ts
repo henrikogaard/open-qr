@@ -25,7 +25,7 @@ describe('optional public page counts', () => {
     const offer = offerPageCount(() => state)!;
     expect(offer.choose({ isTrusted: false }, panel, true)).toBeUndefined();
     expect(offer.choose(click, { ...panel, matches: () => false }, true)).toBeUndefined();
-    expect(offer.choose(click, panel, false)?.message).toBe('No count sent');
+    expect(offer.choose(click, panel, false)?.message).toBe('Skipped');
     expect(offer.choose(click, panel, true)).toBeUndefined();
     expect(read).not.toHaveBeenCalled();
     expect(request).not.toHaveBeenCalled();
@@ -94,13 +94,13 @@ describe('optional public page counts', () => {
       const offer = offerPageCount(() => active)!;
       active = { ...state, ...change };
       expect(offerPageCount(() => active)).toBeNull();
-      expect(offer.choose(click, panel, true)?.message).toBe('No count sent');
+      expect(offer.choose(click, panel, true)?.message).toBe('Skipped');
     }
     for (const change of [{ url: new URL('https://openqr.xyz/terms') }, { scriptSrc: 'https://other.example/' }]) {
       let active = state;
       const offer = offerPageCount(() => active)!;
       active = { ...state, ...change };
-      expect(offer.choose(click, panel, true)?.message).toBe('No count sent');
+      expect(offer.choose(click, panel, true)?.message).toBe('Skipped');
     }
     expect(read).not.toHaveBeenCalled();
     expect(request).not.toHaveBeenCalled();

@@ -245,8 +245,16 @@ to estimate daily visitors and approximate country. Counts represent only
 visits where people opted in. Before enabling, set `TERMS_CONTACT_EMAIL`
 for withdrawal requests and document your collector, hosting and retention
 in the website statistics section at `/terms#website-analytics`. Date the
-website notice when publishing it. The Germany hosting and unverified
-90-day deletion target apply only to the maintainer’s installation.
+website notice when publishing it. The Germany hosting and configured
+90-day expiry for events, sessions and intake counts apply only to the
+maintainer’s collector. Background deletion can lag. Check backups separately.
+The message confirms the visitor's choice. A missing receipt does not trigger
+a retry, and even HTTP 202 cannot establish that a visit was stored.
+
+The hosted notice also describes possible aggregate GET response counts,
+bytes and duration by status on the public terms page at `openqr.xyz/terms`.
+These require a separate server decision. They exclude the root workspace,
+QR scans and private routes. Do not combine them with the voluntary sample.
 
 If you enable external URL reputation providers, submitted destination URLs may
 leave your instance for abuse-prevention checks. Tell users which providers are

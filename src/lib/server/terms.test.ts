@@ -73,7 +73,7 @@ describe('terms privacy text', () => {
       const website = sections.find(section => section.id === 'website-analytics')?.body.join(' ');
       expect(website).toContain(`The choice is available on ${hostname} only.`);
       expect(website).toContain('Since 1 January 2027');
-      expect(website).toContain('If “Site stats” is missing, this page sends no count.');
+      expect(website).toContain('If “Site stats” is missing, this page sends no Plausible request.');
       expect(sections.flatMap(s => s.body).join(' ')).not.toContain('counts this view');
       for (const detail of [
         'Allow once', 'No thanks', 'Do Not Track', 'Global Privacy Control',
@@ -81,13 +81,15 @@ describe('terms privacy text', () => {
         'daily visitors', 'approximate country', 'search, social, this site, other or direct/unknown',
         'no cookies or browser storage', 'withdraw consent', 'henrik@ogard.no',
         'previously counted visits automatically', 'Older records may include referring sites',
-        'event and session records within 90 days', 'not verified', 'Raw data and backups may remain longer',
-        'only totals we have verified are anonymous'
+        'technical request counts to expire after 90 days', 'Backups expire separately',
+        'browser gets no receipt', 'We never retry'
       ]) {
         expect(website).toContain(detail);
       }
       const basis = sections.find(section => section.heading.includes('Legal basis'))!.body;
       expect(basis).toContainEqual(expect.stringMatching(/consent for optional website statistics .*6\(1\)\(a\)/));
+      expect(sections.flatMap(s => s.body).join(' ')).toContain('no extra browser request');
+      expect(basis).toContainEqual(expect.stringMatching(/You can object.*response totals/));
       expect(basis).not.toContainEqual(expect.stringMatching(/public page counts.*legitimate interests/));
       expect(basis).toContainEqual(expect.stringMatching(/legitimate interests.*scan statistics/));
     }
@@ -100,6 +102,7 @@ describe('terms privacy text', () => {
     const website = sections.find(s => s.id === 'website-analytics')?.body.join(' ');
     expect(website).toContain('Plausible');
     expect(website).toContain('privacy@example.com');
+    expect(sections.flatMap(s => s.body).join(' ')).not.toMatch(/response totals|host may total/);
     expect(website).not.toMatch(/Ogard Labs|ogard\.cloud|Germany|90 days|previously counted visits|1 January 2027/);
     for (const settings of [{ plausibleEnabled: false }, { plausibleDomain: 'openqr.xyz' }, { plausibleDomain: '' }]) {
       const inactive = getTermsSections({ ...options, ...settings }, 'qr.example.com');

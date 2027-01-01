@@ -28,7 +28,7 @@
     message = answer.message;
     dismiss = window.setTimeout(() => { message = ''; }, 3000);
     void answer.result?.then(ok => {
-      if (!ok && message) message = 'Count unconfirmed';
+      if (!ok && message) message = 'Allowed once. No receipt.';
     });
   }
 </script>
@@ -50,10 +50,10 @@
         aria-labelledby="count-title" aria-describedby="count-info"
         class="fixed m-0 overflow-auto rounded-2xl border border-border-strong bg-surface p-4 text-fg shadow-lg"
       >
-        <strong id="count-title" class="text-base font-semibold">Count this view?</strong>
+        <strong id="count-title" class="text-base font-semibold">Share visit statistics?</strong>
         <p id="count-info" class="mb-4 mt-1 text-sm text-fg-muted">
-          {choice.hosted ? 'Ogard Labs AS' : 'The site operator'} uses Plausible to estimate daily visitors by country and traffic source.
-          We send the page and a source category. The service receives your IP address and browser details.
+          {choice.hosted ? 'Ogard Labs AS' : 'The site operator'} sends the page and a source category to Plausible.
+          It uses your IP address and browser details to estimate daily visitors by country and source.
           <a href="/terms#website-analytics" on:click={() => panel.hidePopover()} class="underline underline-offset-2">Privacy</a>
         </p>
         <div class="flex flex-wrap gap-2">
