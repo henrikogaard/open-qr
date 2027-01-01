@@ -89,6 +89,7 @@
   // anonymous creation at all via ENABLE_ANONYMOUS_CREATION.
   const TERMS_LOCAL_KEY = 'open-qr-terms-accepted';
   let termsAccepted = false;
+  let acceptingTerms = false;
 
   // --- Draft persistence -----------------------------------------------------
   // The landing form is long; a refresh shouldn't cost the user their input.
@@ -217,13 +218,31 @@
   /** @param {Event} ev */
   async function onTermsToggle(ev) {
     const target = /** @type {HTMLInputElement} */ (ev.target);
-    termsAccepted = target.checked;
     if (isAuthed) {
-      if (!termsAccepted) return;
+      termsAccepted = false;
+      if (!target.checked) return;
+      acceptingTerms = true;
+      const displayed = termsVersion;
       try {
-        await fetch('/api/v1/auth/accept-terms', { method: 'POST' });
-      } catch {/* ignore */}
+        const response = await fetch('/api/v1/auth/accept-terms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ version: displayed })
+        });
+        const result = response.ok && await response.json();
+        if (!result?.success || result.data?.version !== displayed || termsVersion !== displayed) {
+          throw new Error('Terms were not confirmed');
+        }
+        termsAccepted = true;
+        error = '';
+      } catch {
+        target.checked = false;
+        error = 'Could not confirm this version of the terms. Reload and check the current terms.';
+      } finally {
+        acceptingTerms = false;
+      }
     } else {
+      termsAccepted = target.checked;
       try {
         // A restored draft can trigger a preview as soon as the form mounts.
         if (termsAccepted) localStorage.setItem(TERMS_LOCAL_KEY, termsVersion);
@@ -942,12 +961,13 @@
           <input
             id="terms-accept"
             type="checkbox"
-            checked={termsAccepted}
+            checked={termsAccepted || acceptingTerms}
+            disabled={acceptingTerms}
             on:change={onTermsToggle}
             class="checkbox mt-0.5"
           />
           <span class="text-fg-muted">
-            I agree to the <a href="/terms" target="_blank" rel="noopener" class="link">Terms of Use</a>
+            I agree to the <a href="/terms" target="_blank" rel="noopener" class="link">Terms of Use</a> (version {termsVersion})
             and will not use this service to encode unlawful content
             (phishing, malware, fraud, harassment, CSAM, etc.).
           </span>

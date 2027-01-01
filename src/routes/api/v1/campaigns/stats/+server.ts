@@ -1,3 +1,4 @@
+import { hostedScans, scanSource } from '$lib/server/scan-policy';
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/db';
@@ -10,6 +11,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
   if (!locals.user) {
     throw error(401, 'Authentication required');
   }
+  const hosted = hostedScans(url?.hostname);
 
   let days = Math.floor(Number(url.searchParams.get('days') || 14));
   if (!Number.isFinite(days)) days = 14;
@@ -20,14 +22,14 @@ export const GET: RequestHandler = async ({ url, locals }) => {
       `SELECT c.id AS campaign_id, c.name, date(s.timestamp) AS date, COUNT(*) AS count
        FROM campaigns c
        JOIN qr_codes q ON q.campaign_id = c.id
-       JOIN scan_logs s ON s.qr_code_id = q.id
+       JOIN ${scanSource(hosted)} s ON s.qr_code_id = q.id
        WHERE c.user_id = ?
-         AND datetime(s.timestamp) >= datetime('now', ?)
+         AND datetime(s.timestamp) >= ${hosted ? 'date' : 'datetime'}('now', ?)
          AND (s.device_class IS NULL OR s.device_class != 'bot')
        GROUP BY c.id, date(s.timestamp)
        ORDER BY c.id, date ASC`
     )
-    .all(locals.user.id, `-${days} days`) as {
+    .all(locals.user.id, `-${hosted ? days - 1 : days} days`) as {
     campaign_id: number;
     name: string;
     date: string;

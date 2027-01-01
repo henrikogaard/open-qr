@@ -14,6 +14,6 @@ export const GET: RequestHandler = async ({ params, locals, url }) => {
     throw error(403, 'Access denied');
   }
 
-  const stats = qrScanStats(qr.id, qr.scan_count, parseRange(url.searchParams));
+  const stats = qrScanStats(qr.id, qr.scan_count, parseRange(url.searchParams, url.hostname), url.hostname);
   return json({ success: true, data: stats });
 };

@@ -1,9 +1,10 @@
+import { creatorTermsVersion, hostedScans } from '$lib/server/scan-policy';
 import type { LayoutServerLoad } from './$types';
 import { db } from '$lib/db';
 import { getBooleanSetting, getSetting } from '$lib/server/settings';
 
-export const load: LayoutServerLoad = async ({ locals }) => {
-  const termsVersion = getSetting('TERMS_VERSION', '2026-05-26');
+export const load: LayoutServerLoad = async ({ locals, url }) => {
+  const termsVersion = creatorTermsVersion(url?.hostname);
 
   let user = locals.user;
   if (user) {
@@ -29,6 +30,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
   return {
     user,
     termsVersion,
+    hostedScans: hostedScans(url?.hostname),
     defaults: {
       template: templates.includes(defaultTemplate) ? defaultTemplate : 'default',
       errorCorrection: ecLevels.includes(defaultEc) ? defaultEc : 'M'

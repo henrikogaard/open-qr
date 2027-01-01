@@ -4,10 +4,10 @@
   import Footer from '$lib/components/Footer.svelte';
   import { appVersion } from '$lib/version';
 
-  /** @type {{ user?: { id: number; email: string; isAdmin: boolean; termsAcceptedVersion?: string | null } | null; termsVersion?: string; featureFlags?: { customSlugsEnabled?: boolean; customSlugsAdminOnly?: boolean }; defaults?: { template: string; errorCorrection: string } }} */
+  /** @type {{ user?: { id: number; email: string; isAdmin: boolean; termsAcceptedVersion?: string | null } | null; termsVersion?: string; hostedScans?: boolean; featureFlags?: { customSlugsEnabled?: boolean; customSlugsAdminOnly?: boolean }; defaults?: { template: string; errorCorrection: string } }} */
   export let data;
 
-  const features = [
+  $: features = [
     {
       title: 'Custom styling',
       desc: 'Foreground & background colors, border treatments, templates, and a 10-character center overlay.',
@@ -30,7 +30,7 @@
     },
     {
       title: 'Scan analytics',
-      desc: 'Count scans, country (from your reverse-proxy header), and device class — with approximate unique visits.',
+      desc: data.hostedScans ? 'See a running count and optional daily statistics. Visitors choose whether to share details.' : 'Count scans, country (from your reverse-proxy header), and device class — with approximate unique visits.',
       icon: 'chart'
     },
     {
@@ -46,7 +46,13 @@
     { num: '03', title: 'Share or print', desc: 'Download PNG/SVG, copy the short URL, or embed via the API.' }
   ];
 
-  const privacyYes = [
+  $: privacyYes = data.hostedScans ? [
+    'One running total per code, with a choice before each redirect',
+    'With permission, scan details for 30 days, including country if available and device type',
+    'An IP-based ID for consenting scans that changes per code and day',
+    'A private receipt to withdraw one scan at a time',
+    'Functional cookies for login, code claims and password checks'
+  ] : [
     'Total scan count per QR code',
     'Country code from your reverse-proxy header (Cloudflare, Vercel, Fly, etc.), if present',
     'Keyed IP hash and browser hash in redirect logs, used to estimate repeat visits',

@@ -1,3 +1,4 @@
+import { hostedScans } from '$lib/server/scan-policy';
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { deleteWebhook, listWebhooks } from '$lib/server/webhooks';
@@ -8,10 +9,11 @@ async function assertOwned(id: number, userId: number): Promise<void> {
   if (!hook) throw error(404, 'Webhook not found');
 }
 
-export const PATCH: RequestHandler = async ({ params, request, locals }) => {
+export const PATCH: RequestHandler = async ({ params, request, locals, url }) => {
   if (!locals.user) {
     throw error(401, 'Authentication required');
   }
+  if (hostedScans(url?.hostname)) throw error(403, 'Scan webhooks are off on this service');
   const id = Number(params.id);
   await assertOwned(id, locals.user.id);
 

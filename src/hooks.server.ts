@@ -6,12 +6,14 @@ import { extractApiKey, getUserByApiKey } from '$lib/server/api-keys';
 import { runMigrations } from '$lib/db/schema';
 import { getBooleanSetting, getNumberSetting, getSetting, initDefaultSettings } from '$lib/server/settings';
 import { buildLimiterKey, checkRateLimit } from '$lib/server/rate-limit';
+import { canonicalScanPage, initScanPolicy } from '$lib/server/scan-policy';
 import { runCleanup } from '$lib/server/cleanup';
 import { maybeSendWeeklyDigests } from '$lib/server/digest';
 
 // Run migrations and init settings on startup
 runMigrations();
 initDefaultSettings();
+initScanPolicy();
 
 // Housekeeping at boot and daily thereafter. Skipped under vitest (modules
 // are imported by tests) and unref'd so it never holds the process open.
@@ -44,8 +46,8 @@ function securityHeaders(nonce: string): Record<string, string> {
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'sha256-frqyjPWhIXir+MfBr6EbtUOUK3064INJ4PP3YzvEh8E='`,
-    "style-src 'self' 'unsafe-inline' https://rsms.me https://fonts.googleapis.com",
-    "font-src 'self' data: https://fonts.gstatic.com https://rsms.me",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "img-src 'self' data:",
     "connect-src 'self'",
     "object-src 'none'",
@@ -85,6 +87,15 @@ export const handle: Handle = async ({ event, resolve }) => {
   event.locals.user = null;
 
   const isApi = event.url.pathname.startsWith('/api/');
+  const scanPage = event.url.pathname.startsWith('/go/') || event.url.pathname === '/scan-privacy';
+  if (scanPage && event.request.method === 'GET') {
+    const canonical = canonicalScanPage(event.url, event.request.headers);
+    if (canonical) {
+      return new Response(null, { status: 302, headers: {
+        Location: canonical, 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer'
+      } });
+    }
+  }
 
   if (isApi) {
     // API-key auth takes precedence on /api/* so machine clients with an
@@ -96,7 +107,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
   }
 
-  if (!event.locals.user) {
+  if (!scanPage && !event.locals.user) {
     const sessionCookie = event.cookies.get('auth_session');
     if (sessionCookie) {
       const user = getUserBySession(sessionCookie);
@@ -136,10 +147,21 @@ export const handle: Handle = async ({ event, resolve }) => {
   // script-src beyond 'self' + nonce.
   const nonce = randomBytes(16).toString('base64');
   const response = await resolve(event, {
-    transformPageChunk: ({ html }) => html.replace(/<script/g, `<script nonce="${nonce}"`)
+    transformPageChunk: ({ html }) => {
+      // Scanner pages do not need the creator's account or local theme preference.
+      const page = scanPage ? html.replace(/<script data-theme-boot>[\s\S]*?<\/script>/, '') : html;
+      return page.replace(/<script/g, `<script nonce="${nonce}"`);
+    }
   });
   for (const [key, value] of Object.entries(securityHeaders(nonce))) {
     response.headers.set(key, value);
+  }
+  if (scanPage) {
+    // Do not cache an offer or receipt. Same-origin keeps the Origin header
+    // for native POSTs while suppressing referrers to the destination.
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('Referrer-Policy', 'same-origin');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   }
   return response;
 };

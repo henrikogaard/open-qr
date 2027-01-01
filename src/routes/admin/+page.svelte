@@ -521,7 +521,9 @@
       <section class="card">
         <p class="eyebrow mb-4">Privacy notice guidance</p>
         <div class="space-y-3 text-sm text-fg-muted">
-          <p>Open-QR stores scan timestamps, coarse country, device class, and hashes of IP/User-Agent values. Raw identifiers are not persisted.</p>
+          <p>{data.hostedScans
+            ? 'Reports cover shared scans for up to 30 days. The per-code total includes both choices. Each network ID is specific to one code and UTC day.'
+            : 'Open-QR stores scan timestamps, coarse country, device class, and hashes of IP/User-Agent values.'}</p>
           {#if settings.ENABLE_PLAUSIBLE === 'true'}
             <p>Public-page analytics is enabled. Your privacy notice should disclose the collector origin, configured domain, retention and whether Plausible is self-hosted or hosted by Plausible Insights.</p>
           {/if}

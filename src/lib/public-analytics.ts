@@ -6,7 +6,8 @@ type State = {
 type Panel = { matches(selector: string): boolean; hidePopover(): void };
 
 export function isHostedOpenQR(hostname: string) {
-  return hostname === 'openqr.xyz' || hostname === 'www.openqr.xyz';
+  const host = hostname.toLowerCase().replace(/\.$/, '');
+  return host === 'openqr.xyz' || host === 'www.openqr.xyz';
 }
 
 function publicPage(state: State) {
