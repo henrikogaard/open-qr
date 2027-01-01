@@ -95,6 +95,25 @@ describe('terms privacy text', () => {
     }
   });
 
+  it('explains existing hosted scan reporting without offering a new consent or expiry flow', () => {
+    for (const host of ['openqr.xyz', 'www.openqr.xyz']) {
+      const sections = getTermsSections(context({ contactEmail: 'privacy@example.com' }), host);
+      const privacy = sections.find(s => s.id === 'privacy')!.body.join(' ');
+      for (const phrase of [
+        'Reading a static QR image', 'automatically log', 'link visits across codes',
+        'count different IP hashes', 'CSV with the short code, time, country and device class',
+        'Neither hash appears', 'no automatic time limit', 'full destination URL',
+        'creator’s acceptance', 'before people follow it', 'rsms.me', 'fonts.gstatic.com'
+      ]) expect(privacy).toContain(phrase);
+      const objection = sections.find(s => s.id === 'object')!;
+      expect(objection.heading).toContain('right to object');
+      expect(objection.body.join(' ')).toContain('privacy@example.com');
+      expect(objection.body.join(' ')).toContain('do not need an account');
+      expect(sections.flatMap(s => s.body).join(' ')).not.toMatch(/Allow details once|withdrawal receipt|30 days after a scan/i);
+    }
+    expect(getTermsSections(context(), 'other.example').some(s => s.id === 'object')).toBe(false);
+  });
+
   it('keeps self-hosted operator details separate and omits the choice for disabled or unmatched sites', () => {
     const options = context({ plausibleEnabled: true, plausibleDomain: 'qr.example.com' });
     const sections = getTermsSections(options, 'qr.example.com');
