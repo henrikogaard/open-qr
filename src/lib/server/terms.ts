@@ -127,6 +127,9 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
           : `${mailService} receives the recipient address and login-code email for delivery.`,
         'If you opt into an available weekly digest, the email service also handles scan counts, short codes and top destination URLs. You can turn digests off.',
         ...(ctx.threatChecks ? ['External threat checks may send the full destination URL to Google Web Risk, URLhaus or PhishTank, depending on configuration. Spamhaus domain checks can share the hostname through DNS.'] : []),
+        ...(hosted ? [
+          'For the public terms page at openqr.xyz/terms, the host may total responses, bytes and response times by status to spot errors and measure use. Bots and reloads can count. These totals contain no IP addresses, full URLs or visitor IDs and need no extra browser request. This is separate from optional visits and QR scans.'
+        ] : []),
         pageCounts
           ? `Plausible counts on ${ctx.plausibleDomain} are optional. See “Optional website statistics” below. This choice is separate from accepting the terms or generating a QR code.`
           : 'There are no third-party trackers, pixels, analytics SDKs, or advertising integrations. The Service does not profile users or make automated decisions that produce legal effects about you (GDPR Article 22).',
@@ -144,18 +147,18 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       heading: 'Optional website statistics',
       body: [
         ...(hosted ? [
-          `Since 1 January 2027, the counter only runs if you agree. The choice is available on ${ctx.plausibleDomain} only. If “Site stats” is missing, this page sends no count.`
+          `Since 1 January 2027, Plausible only runs if you agree. The choice is available on ${ctx.plausibleDomain} only. If “Site stats” is missing, this page sends no Plausible request.`
         ] : []),
-        'You can use OpenQR without taking part. Only signed-out visitors to the home and terms pages can choose “Site stats” and then “Allow once”. This gives consent for this page view only. Ignoring the choice, closing it or choosing “No thanks” sends no count. Do Not Track and Global Privacy Control turn the choice off.',
+        'You can use OpenQR without taking part. Only signed-out visitors to the home and terms pages can choose “Site stats” and then “Allow once”. This gives consent for this page view only. Ignoring the choice, closing it or choosing “No thanks” sends no Plausible request. Do Not Track and Global Privacy Control turn the choice off.',
         hosted
           ? 'Ogard Labs AS runs Plausible at analytics.ogard.cloud in Germany. We use the IP address and browser details to estimate daily visitors and their approximate country. The figures only cover visits where people agreed to be counted.'
           : 'The operator uses Plausible to estimate daily visitors and their approximate country from the IP address and browser details. Only visits where people agreed are counted. Ask the operator where the service runs and how long it keeps records.',
         'Only after you agree, the counter checks the referring address in your browser. It sends the public page address and one category (search, social, this site, other or direct/unknown). It leaves out the referring address and domain, query parameters, fragments, form values, QR contents and account details. Login, dashboard, report and QR redirect pages are excluded.',
-        'The counter uses no cookies or browser storage. It does not remember choices or measure scrolling or time on the page.',
+        'The counter uses no cookies or browser storage. It does not remember choices or measure scrolling or time on the page. Your choice is confirmed even if the browser gets no receipt. We never retry.',
         `To withdraw consent for any remaining processing, contact the operator ${contact}. This does not undo processing that already took place.`,
         ...(hosted ? [
           'This site previously counted visits automatically. Older records may include referring sites.',
-          'We aim to delete event and session records within 90 days. We have not verified deletion on that schedule. Raw data and backups may remain longer. After 90 days we plan to keep only totals we have verified are anonymous.'
+          'We have set Plausible events, sessions and technical request counts to expire after 90 days. Deletion runs in the background and can take longer. Backups expire separately.'
         ] : [])
       ]
     }] : []),
@@ -186,6 +189,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
         'We process account and code details to provide requested features under the contract with the creator, including sign-in, code delivery, integrations and optional digests (Article 6(1)(b)).',
         'We have legitimate interests in routing visits, understanding use and providing code owners with scan statistics (Article 6(1)(f)). We use derived identifiers and coarse categories in the scan log. You may object even without an account. The short code and approximate scan time help us investigate.',
         'We also rely on legitimate interests in preventing abuse and protecting visitors when reviewing reports, applying blocklists and checking links (Article 6(1)(f)).',
+        ...(hosted ? ['We have a legitimate interest in operating the public terms page (Article 6(1)(f)). You can object to the processing for response totals.'] : []),
         ...(pageCounts ? ['We rely on your consent for optional website statistics (Article 6(1)(a)).'] : [])
       ]
     },
