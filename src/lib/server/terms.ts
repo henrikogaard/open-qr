@@ -128,7 +128,7 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
         'If you opt into an available weekly digest, the email service also handles scan counts, short codes and top destination URLs. You can turn digests off.',
         ...(ctx.threatChecks ? ['External threat checks may send the full destination URL to Google Web Risk, URLhaus or PhishTank, depending on configuration. Spamhaus domain checks can share the hostname through DNS.'] : []),
         pageCounts
-          ? `You can choose whether Plausible counts this view of ${ctx.plausibleDomain}. See “Optional website statistics” below. This choice is separate from accepting the terms or generating a QR code.`
+          ? `Plausible counts on ${ctx.plausibleDomain} are optional. See “Optional website statistics” below. This choice is separate from accepting the terms or generating a QR code.`
           : 'There are no third-party trackers, pixels, analytics SDKs, or advertising integrations. The Service does not profile users or make automated decisions that produce legal effects about you (GDPR Article 22).',
         `The data controller for this instance is ${who}${ctx.contactEmail ? ` (${ctx.contactEmail})` : ''}. Contact the operator for questions about how your data is handled.`,
         ...(hosted ? [
@@ -143,6 +143,9 @@ export function getTermsSections(ctx: TermsContext, hostname: string): TermsSect
       id: 'website-analytics',
       heading: 'Optional website statistics',
       body: [
+        ...(hosted ? [
+          `Since 1 January 2027, the counter only runs if you agree. The choice is available on ${ctx.plausibleDomain} only. If “Site stats” is missing, this page sends no count.`
+        ] : []),
         'You can use OpenQR without taking part. Only signed-out visitors to the home and terms pages can choose “Site stats” and then “Allow once”. This gives consent for this page view only. Ignoring the choice, closing it or choosing “No thanks” sends no count. Do Not Track and Global Privacy Control turn the choice off.',
         hosted
           ? 'Ogard Labs AS runs Plausible at analytics.ogard.cloud in Germany. We use the IP address and browser details to estimate daily visitors and their approximate country. The figures only cover visits where people agreed to be counted.'
